@@ -27,7 +27,6 @@ Ejemplos:
 **MCP usado:** [`git`]
 **MCP usado:** [`filesystem`]
 **MCP usado:** [`taiga`]
-**MCP usado:** [`pdf2text`]
 **MCP usado:** [`exa`]
 **MCP usado:** [`ninguno`]
 PROHIBIDO omitir esta línea.
@@ -86,21 +85,6 @@ Reglas:
 - No inventes IDs ni referencias de proyecto: consultalos.
 - Nunca borres elementos sin confirmación explícita.
 
-## PDF2Text MCP (pdf2text)
-
-Usá para leer PDFs, escaneos e imágenes. Preferilo sobre cualquier otra forma de leer documentos.
-
-Tools:
-- `extract_text` — devuelve texto/Markdown, info de páginas y advertencias.
-- `list_engines` — muestra los motores disponibles.
-
-Reglas:
-- Solo accede a los directorios permitidos con `--allow-dir`. Si un PDF está fuera, avisá al usuario; no intentes otra ruta.
-- Usá rutas absolutas.
-- En modo `auto` el OCR se limita a 12 páginas. Para escaneos completos pedí el motor explícito (`paddleocr`; `vision` solo existe en macOS).
-- Si la respuesta trae advertencias o páginas omitidas, reportalas al usuario. No asumas que el texto está completo.
-- Límites: 200 páginas y 80 MB por PDF.
-- Los PDFs con texto nativo se leen sin OCR. Si el resultado sale vacío o ilegible, probablemente es un escaneo.
 
 ## Exa MCP (exa)
 
