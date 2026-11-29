@@ -7,45 +7,45 @@ on:
     branches: [main]
   workflow_dispatch:
 
+permissions:
+  contents: read
+
 env:
-  NODE_VERSION: '24'
-  REGISTRY: ghcr.io
-  IMAGE_NAME: ${{ github.repository }}
+  NODE_VERSION: "24"
+  BACKEND_URL: https://dyd-sistema.onrender.com
+  FRONTEND_URL: https://dyd-sistema.vercel.app
 
 jobs:
   # ==========================================
-  # CONTINUOUS INTEGRATION
+  # INTEGRACIÓN CONTINUA
   # ==========================================
   ci:
-    name: Continuous Integration
+    name: Integración continua
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
 
     steps:
-      # --- Checkout ---
-      - name: Checkout repository
+      - name: Checkout del repositorio
         uses: actions/checkout@v4
 
-      # --- Setup Node.js ---
-      - name: Setup Node.js
+      - name: Configurar Node.js
         uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: 'npm'
+          cache: npm
           cache-dependency-path: |
             backend/package-lock.json
             frontend/package-lock.json
 
-      # --- Install dependencies ---
-      - name: Install backend dependencies
+      - name: Instalar dependencias del backend
         working-directory: ./backend
         run: npm ci
 
-      - name: Install frontend dependencies
+      - name: Instalar dependencias del frontend
         working-directory: ./frontend
         run: npm ci
 
-      # --- Type checking ---
+      # --- Verificación de tipos ---
       - name: Typecheck backend
         working-directory: ./backend
         run: npm run typecheck
@@ -54,7 +54,17 @@ jobs:
         working-directory: ./frontend
         run: npm run typecheck
 
-      # --- Build ---
+      # --- Pruebas de caja blanca ---
+      - name: Pruebas unitarias backend (Vitest)
+        working-directory: ./backend
+        run: npm test
+
+      # --- Validación del esquema ---
+      - name: Validar esquema Prisma
+        working-directory: ./backend
+        run: npx prisma validate
+
+      # --- Compilación ---
       - name: Build backend
         working-directory: ./backend
         run: npm run build
@@ -63,66 +73,41 @@ jobs:
         working-directory: ./frontend
         run: npm run build
 
-      # --- Database validation (Prisma) ---
-      - name: Validate Prisma schema
-        working-directory: ./backend
-        run: npx prisma validate
-
-      # --- Docker build test ---
-      - name: Build Docker images (test)
-        run: |
-          docker compose -f docker-compose.yml build --no-cache
-
   # ==========================================
-  # CONTINUOUS DEPLOYMENT
+  # SMOKE TEST POST-DESPLIEGUE
+  # Render y Vercel despliegan automáticamente
+  # al hacer push a main; acá se verifica que
+  # ambos entornos quedaron operativos.
   # ==========================================
-  cd:
-    name: Continuous Deployment
+  smoke:
+    name: Verificación post-despliegue
     needs: ci
     if: github.ref == 'refs/heads/main' && github.event_name == 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    environment: production
 
     steps:
-      # --- Checkout ---
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - name: Esperar a que Render y Vercel publiquen
+        run: sleep 120
 
-      # --- Deploy to VPS via SSH ---
-      - name: Deploy to VPS
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || 22 }}
-          script: |
-            set -e
-            cd /opt/dyd-sistema
-            echo "📥 Pulling latest code..."
-            git pull origin main
-            echo "🔨 Building and starting containers..."
-            docker compose -f docker-compose.yml up -d --build --remove-orphans
-            echo "🧹 Cleaning up unused images..."
-            docker image prune -f
-            echo "✅ Deployment complete!"
-            docker compose ps
+      - name: Health check del backend (Render)
+        run: |
+          echo "🔍 Verificando $BACKEND_URL/health"
+          curl -fsS --retry 6 --retry-delay 20 --retry-all-errors --max-time 120 \
+            "$BACKEND_URL/health"
+          echo ""
+          echo "✅ Backend operativo"
 
-      # --- Health check ---
-      - name: Verify deployment health
-        uses: appleboy/ssh-action@v1
-        with:
-          host: ${{ secrets.VPS_HOST }}
-          username: ${{ secrets.VPS_USER }}
-          key: ${{ secrets.VPS_SSH_KEY }}
-          port: ${{ secrets.VPS_PORT || 22 }}
-          script: |
-            sleep 10
-            echo "🔍 Checking service health..."
-            docker compose -f /opt/dyd-sistema/docker-compose.yml ps
-            echo "🌐 Testing backend health endpoint..."
-            curl -f http://localhost:3000/health || exit 1
-            echo "🌐 Testing frontend..."
-            curl -f http://localhost:5173 || exit 1
-            echo "✅ All services healthy!"
+      - name: Verificar el frontend (Vercel)
+        run: |
+          echo "🔍 Verificando $FRONTEND_URL"
+          curl -fsS --retry 6 --retry-delay 20 --retry-all-errors --max-time 120 \
+            -o /dev/null "$FRONTEND_URL/"
+          echo "✅ Frontend operativo"
+
+      - name: Verificar ruta SPA (login)
+        run: |
+          echo "🔍 Verificando $FRONTEND_URL/login"
+          curl -fsS --retry 6 --retry-delay 20 --retry-all-errors --max-time 120 \
+            -o /dev/null "$FRONTEND_URL/login"
+          echo "✅ Rewrite SPA operativo"
