@@ -13,7 +13,7 @@ function crearApi(
   onSessionExpired: () => void,
 ): AxiosInstance {
   const api = axios.create({
-    baseURL: "/api",
+    baseURL: import.meta.env.VITE_API_BASE || "/api",
     withCredentials: true,
     headers: { "Content-Type": "application/json" },
     timeout: 15000,
