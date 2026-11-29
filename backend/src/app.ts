@@ -68,28 +68,7 @@ if (env.NODE_ENV !== "production") {
 
 // Seguridad y parsing
 app.use(helmet());
-
-// Orígenes permitidos para CORS. Se normalizan quitando la barra final,
-// porque el navegador envía el origen exacto (sin "/") y una barra de más
-// hace que bloquee la respuesta (falla típica del login en Vercel).
-const corsOrigins = (env.CORS_ORIGIN ?? "http://localhost:5173")
-  .split(",")
-  .map((origin) => origin.trim().replace(/\/+$/, ""))
-  .filter(Boolean);
-
-app.use(
-  cors({
-    origin: (origin, callback) => {
-      // Sin cabecera Origin (curl, health checks, mismo origen): se permite.
-      if (!origin || corsOrigins.includes(origin)) {
-        callback(null, true);
-        return;
-      }
-      callback(null, false);
-    },
-    credentials: true,
-  }),
-);
+app.use(cors({ origin: env.CORS_ORIGIN, credentials: true }));
 app.use(express.json());
 app.use(cookieParser());
 
@@ -121,13 +100,9 @@ if (env.NODE_ENV !== "production") {
   });
 }
 
-const healthHandler = (_req: express.Request, res: express.Response) => {
+app.get("/api/health", (_req, res) => {
   res.json({ status: "ok", timestamp: new Date().toISOString() });
-};
-
-// Alias en la raíz: lo usan el health check de Render y el pipeline CI/CD.
-app.get("/health", healthHandler);
-app.get("/api/health", healthHandler);
+});
 
 app.get("/api/health/db", async (_req, res) => {
   await prisma.$queryRaw`SELECT 1`;

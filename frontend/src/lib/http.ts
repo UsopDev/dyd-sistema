@@ -24,7 +24,7 @@ function crearApi(
   const refrescar = () => {
     if (!refrescando) {
       refrescando = axios
-        .post(`/api${refreshPath}`, null, {
+        .post(`${import.meta.env.VITE_API_BASE}${refreshPath}`, null, {
           withCredentials: true,
           timeout: 15000,
         })
