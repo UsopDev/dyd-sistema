@@ -5,6 +5,7 @@
   ],
   "routes": [
     { "src": "/api/(.*)", "dest": "https://dyd-sistema.onrender.com/api/$1" },
+    { "src": "/(.*\\.(js|css|png|jpg|jpeg|gif|ico|svg|woff|woff2|ttf|eot|json|map))", "dest": "/$1" },
     { "src": "/(.*)", "dest": "/index.html" }
   ]
 }
