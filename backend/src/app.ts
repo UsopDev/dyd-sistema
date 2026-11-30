@@ -7,7 +7,7 @@ import swaggerUi from "swagger-ui-express";
 import { randomUUID } from "node:crypto";
 import { prisma } from "./lib/prisma.js";
 import { openApiSpec } from "./lib/openapi.js";
-import { createRequestLogger } from "./lib/logger.js";
+import { createRequestLogger, logger } from "./lib/logger.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { usuariosRouter } from "./modules/usuarios/usuarios.routes.js";
 import { clientesRouter } from "./modules/clientes/clientes.routes.js";
@@ -68,7 +68,31 @@ if (env.NODE_ENV !== "production") {
 
 // Seguridad y parsing
 app.use(helmet());
-app.use(cors({ origin: env.CORS_ORIGIN ?? "http://localhost:5173", credentials: true }));
+
+const origenesPermitidos = env.CORS_ORIGIN ?? ["http://localhost:5173"];
+
+if (env.NODE_ENV === "production" && !env.CORS_ORIGIN?.length) {
+  logger.warn(
+    "CORS_ORIGIN no está definido en producción; se usa http://localhost:5173. Configurá el dominio del frontend.",
+  );
+}
+
+app.use(
+  cors({
+    origin(origin, callback) {
+      // Sin Origin: health checks, curl y requests del mismo origen.
+      if (!origin || origenesPermitidos.includes(origin)) {
+        callback(null, true);
+        return;
+      }
+
+      // No tiramos error para no convertir un CORS denegado en un 500.
+      callback(null, false);
+    },
+    credentials: true,
+  }),
+);
+
 app.use(express.json());
 app.use(cookieParser());
 

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   Area,
   AreaChart,
@@ -275,7 +275,16 @@ export function ReportesPage() {
   const [tipoExport, setTipoExport] = useState<ReporteExportable>("resumen");
   const [formatoExport, setFormatoExport] = useState<"csv" | "xlsx" | "pdf">("csv");
   const [vistaPreviaAbierta, setVistaPreviaAbierta] = useState(false);
+  const [vistaPreviaUrl, setVistaPreviaUrl] = useState<string | null>(null);
+  const [cargandoVistaPrevia, setCargandoVistaPrevia] = useState(false);
+  const vistaPreviaRequestId = useRef(0);
   const { toast } = useToast();
+
+  useEffect(() => {
+    return () => {
+      if (vistaPreviaUrl) URL.revokeObjectURL(vistaPreviaUrl);
+    };
+  }, [vistaPreviaUrl]);
 
   // Filtros opcionales solo para el reporte de órdenes de trabajo
   const [ordenCliente, setOrdenCliente] = useState<string | undefined>();
@@ -336,7 +345,52 @@ export function ReportesPage() {
   };
 
   const abrirVistaPrevia = async () => {
+    const requestId = ++vistaPreviaRequestId.current;
+
     setVistaPreviaAbierta(true);
+    setCargandoVistaPrevia(true);
+    setVistaPreviaUrl(null);
+
+    try {
+      const url =
+        tipoExport === "ordenes-excel" || tipoExport === "ordenes-pdf"
+          ? await dashboardApi.vistaPreviaOrdenesPdf({
+              fecha_desde: desde,
+              fecha_hasta: hasta,
+              id_cliente: ordenCliente,
+              id_tecnico: ordenTecnico,
+              estado: ordenEstado,
+            })
+          : await dashboardApi.vistaPreviaPdf(tipoExport, desde, hasta);
+
+      if (requestId === vistaPreviaRequestId.current) {
+        setVistaPreviaUrl(url);
+      } else {
+        URL.revokeObjectURL(url);
+      }
+    } catch (errorVista) {
+      if (requestId === vistaPreviaRequestId.current) {
+        setVistaPreviaAbierta(false);
+        toast({
+          title: "No se pudo generar la vista previa",
+          description: mensajeDeError(errorVista),
+          variant: "error",
+        });
+      }
+    } finally {
+      if (requestId === vistaPreviaRequestId.current) {
+        setCargandoVistaPrevia(false);
+      }
+    }
+  };
+
+  const cerrarVistaPrevia = () => {
+    vistaPreviaRequestId.current += 1;
+    setVistaPreviaAbierta(false);
+    if (vistaPreviaUrl) {
+      URL.revokeObjectURL(vistaPreviaUrl);
+      setVistaPreviaUrl(null);
+    }
   };
 
   const exportar = async () => {
@@ -946,7 +1000,7 @@ export function ReportesPage() {
         </div>
       </GlassCard>
       {vistaPreviaAbierta && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={() => setVistaPreviaAbierta(false)}>
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={cerrarVistaPrevia}>
           <div className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
             <div className="flex items-center justify-between p-4 border-b border-slate-200">
               <h2 className="text-lg font-bold text-slate-900">Vista previa de impresión</h2>
@@ -955,34 +1009,24 @@ export function ReportesPage() {
                   <Printer className="h-4 w-4" />
                   Imprimir
                 </Button>
-                <Button variant="ghost" size="icon" onClick={() => setVistaPreviaAbierta(false)} aria-label="Cerrar">
+                <Button variant="ghost" size="icon" onClick={cerrarVistaPrevia} aria-label="Cerrar">
                   <X className="h-4 w-4" />
                 </Button>
               </div>
             </div>
             <div className="h-[70vh] overflow-auto p-4">
-              {tipoExport === "ordenes-excel" || tipoExport === "ordenes-pdf" ? (
+              {vistaPreviaUrl ? (
                 <iframe
-                  src={
-                    "/api/reportes/ordenes/pdf?" +
-                    new URLSearchParams({
-                      fecha_desde: desde ?? "",
-                      fecha_hasta: hasta ?? "",
-                      id_cliente: ordenCliente ?? "",
-                      id_tecnico: ordenTecnico ?? "",
-                      estado: ordenEstado ?? "",
-                      inline: "true",
-                    }).toString()
-                  }
+                  src={vistaPreviaUrl}
                   className="w-full h-full border-0"
                   title="Vista previa del reporte"
                 />
               ) : (
-                <iframe
-                  src={"/api/reportes/exportar/" + tipoExport + "?fecha_desde=" + (rango.desde ?? "") + "&fecha_hasta=" + (rango.hasta ?? "") + "&format=pdf&inline=true"}
-                  className="w-full h-full border-0"
-                  title="Vista previa del reporte"
-                />
+                <div className="flex h-full items-center justify-center text-sm text-slate-400">
+                  {cargandoVistaPrevia
+                    ? "Generando vista previa…"
+                    : "No se pudo generar la vista previa"}
+                </div>
               )}
             </div>
           </div>

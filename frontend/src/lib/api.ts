@@ -1,6 +1,5 @@
 import axios, { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from "axios";
-
-const API_BASE = import.meta.env.VITE_API_BASE || "/api";
+import { API_BASE, apiUrl } from "@/lib/api-base";
 
 interface RefreshState {
   promise: Promise<void> | null;
@@ -9,11 +8,11 @@ interface RefreshState {
 const refreshState: RefreshState = { promise: null };
 
 function getRefreshEndpoint(): string {
-  return "/api/auth/refresh";
+  return apiUrl("/auth/refresh");
 }
 
 function getMeEndpoint(): string {
-  return "/api/auth/me";
+  return apiUrl("/auth/me");
 }
 
 function createApiClient(): AxiosInstance {
@@ -99,5 +98,5 @@ export async function checkAuth(): Promise<boolean> {
 }
 
 export async function logout(): Promise<void> {
-  await axios.post("/api/auth/logout", {}, { withCredentials: true });
+  await axios.post(apiUrl("/auth/logout"), {}, { withCredentials: true });
 }

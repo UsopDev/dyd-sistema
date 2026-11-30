@@ -3,6 +3,7 @@ import axios, {
   type AxiosInstance,
   type InternalAxiosRequestConfig,
 } from "axios";
+import { API_BASE, apiUrl } from "@/lib/api-base";
 
 interface ConfigConReintento extends InternalAxiosRequestConfig {
   _retry?: boolean;
@@ -13,7 +14,7 @@ function crearApi(
   onSessionExpired: () => void,
 ): AxiosInstance {
   const api = axios.create({
-    baseURL: import.meta.env.VITE_API_BASE || "/api",
+    baseURL: API_BASE,
     withCredentials: true,
     headers: { "Content-Type": "application/json" },
     timeout: 15000,
@@ -24,7 +25,7 @@ function crearApi(
   const refrescar = () => {
     if (!refrescando) {
       refrescando = axios
-        .post(`/api${refreshPath}`, null, {
+        .post(apiUrl(refreshPath), null, {
           withCredentials: true,
           timeout: 15000,
         })

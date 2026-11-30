@@ -1,5 +1,20 @@
 import { z } from "zod";
 
+// CORS_ORIGIN acepta uno o varios orígenes separados por coma.
+// Se normalizan los espacios y la barra final para que coincidan con el header Origin.
+const origenesCors = z
+  .string()
+  .optional()
+  .transform((valor) => {
+    const origenes = valor
+      ?.split(",")
+      .map((origen) => origen.trim().replace(/\/+$/, ""))
+      .filter(Boolean);
+
+    return origenes?.length ? origenes : undefined;
+  })
+  .pipe(z.array(z.string().url()).optional());
+
 const schema = z.object({
   NODE_ENV: z
     .enum(["development", "test", "production"])
@@ -9,7 +24,7 @@ const schema = z.object({
   REDIS_URL: z.string().min(1),
   JWT_ACCESS_SECRET: z.string().min(32),
   JWT_ACCESS_MINUTES: z.coerce.number().int().positive().default(15),
-  CORS_ORIGIN: z.string().url().optional(),
+  CORS_ORIGIN: origenesCors,
   FRONTEND_URL: z.string().url().optional(),
 });
 

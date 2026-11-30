@@ -308,6 +308,25 @@ export const dashboardApi = {
     URL.revokeObjectURL(url);
   },
 
+  /** Descarga el PDF como blob para mostrarlo en un iframe sin problemas de CORS/X-Frame-Options. */
+  vistaPreviaPdf: async (
+    tipo: ReporteExportable,
+    desde?: string,
+    hasta?: string,
+  ): Promise<string> => {
+    const { data } = await staffApi.get<Blob>(`/reportes/exportar/${tipo}`, {
+      params: limpiar({
+        fecha_desde: desde,
+        fecha_hasta: hasta,
+        format: "pdf",
+        inline: "true",
+      }),
+      responseType: "blob",
+    });
+
+    return URL.createObjectURL(data);
+  },
+
   vistaPreviaOrdenesPdf: async (
     params?: {
       fecha_desde?: string;
