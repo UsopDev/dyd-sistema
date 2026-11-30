@@ -24,7 +24,7 @@ const loginSchema = z.object({
   password: z.string().min(1).max(200),
 });
 
-const esProduccion = env.NODE_ENV === "production" || env.CORS_ORIGIN?.includes("vercel.app");
+const esProduccion = env.NODE_ENV === "production";
 
 const opcionesCookie = {
   httpOnly: true,
