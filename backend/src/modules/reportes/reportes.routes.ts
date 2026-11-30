@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { z } from "zod";
 import { prisma } from "../../lib/prisma.js";
+import { createRequestLogger } from "../../lib/logger.js";
 import { validar } from "../../lib/validar.js";
 import { requireRol } from "../../middleware/auth.js";
 import { whereRangoFecha } from "../../lib/filtros.js";
@@ -336,7 +337,10 @@ reportesRouter.get("/materiales-mas-usados", soloAdmin, async (req, res) => {
   const where = whereRangoFecha("fecha", filtros.fecha_desde, filtros.fecha_hasta);
 
   const movimientos = await prisma.movimientoInventario.findMany({
-    where: { ...where, tipo: "SALIDA", orden_trabajo: { estado: "FINALIZADA" } },
+    // `orden_trabajo` es una relación to-one opcional: el filtro anidado
+    // va con `is`. Sin él, Prisma lo interpreta como igualdad y no
+    // filtra por el estado de la orden.
+    where: { ...where, tipo: "SALIDA", orden_trabajo: { is: { estado: "FINALIZADA" } } },
     select: { id_material: true, cantidad: true },
   });
 
@@ -562,6 +566,9 @@ reportesRouter.get("/exportar/:tipo", soloAdmin, async (req, res) => {
 
     const whereSolicitud = whereRangoFecha("fecha_recepcion", filtros.fecha_desde, filtros.fecha_hasta);
     const whereOrden = whereRangoFecha("fecha_fin", filtros.fecha_desde, filtros.fecha_hasta);
+    // `movimientos_inventario` no tiene columna `fecha_fin`: el período del
+    // reporte de materiales se filtra por la fecha del propio movimiento.
+    const whereMovimiento = whereRangoFecha("fecha", filtros.fecha_desde, filtros.fecha_hasta);
 
     switch (tipoReporte) {
       case "solicitudes-por-estado": {
@@ -624,7 +631,10 @@ reportesRouter.get("/exportar/:tipo", soloAdmin, async (req, res) => {
       }
       case "materiales-mas-usados": {
         const movimientos = await prisma.movimientoInventario.findMany({
-          where: { ...whereOrden, tipo: "SALIDA", orden_trabajo: { estado: "FINALIZADA" } },
+          // `orden_trabajo` es una relación to-one opcional: el filtro anidado
+          // va con `is`. Sin él, Prisma lo interpreta como igualdad y no
+          // filtra por el estado de la orden.
+          where: { ...whereMovimiento, tipo: "SALIDA", orden_trabajo: { is: { estado: "FINALIZADA" } } },
           select: { id_material: true, cantidad: true },
         });
         const porMaterial = new Map<string, { cantidad: number; nombre: string; codigo: string | null }>();
@@ -684,7 +694,23 @@ reportesRouter.get("/exportar/:tipo", soloAdmin, async (req, res) => {
     }
   }
 
-  const resultado = await obtenerDatosReporte(tipo);
+  const reqLogger = createRequestLogger(req.id);
+  const formato = format === "xlsx" ? "xlsx" : format === "csv" ? "csv" : format === "pdf" ? "pdf" : "json";
+
+  let resultado: Awaited<ReturnType<typeof obtenerDatosReporte>>;
+  try {
+    resultado = await obtenerDatosReporte(tipo);
+  } catch (err) {
+    // Sin este catch, un error de Prisma (columna inexistente, filtro mal
+    // formado) devolvía un 500 opaco y no decía qué reporte falló.
+    reqLogger.error({ err, tipo, formato }, "Error obteniendo datos del reporte");
+    res.status(500).json({
+      error: "Error obteniendo datos del reporte",
+      tipo,
+    });
+    return;
+  }
+
   if (!resultado) {
     res.status(500).json({ error: "Error generando reporte" });
     return;
@@ -695,8 +721,6 @@ reportesRouter.get("/exportar/:tipo", soloAdmin, async (req, res) => {
     res.status(500).json({ error: "No se pudo presentar el reporte" });
     return;
   }
-
-  const formato = format === "xlsx" ? "xlsx" : format === "csv" ? "csv" : format === "pdf" ? "pdf" : "json";
 
   const desde = filtrosFecha?.fecha_desde ?? "";
   const hasta = filtrosFecha?.fecha_hasta ?? "";
