@@ -1,0 +1,16 @@
+# Configuración declarativa del backend en Render.
+# Evita depender de ajustes manuales en el dashboard: con este archivo,
+# Render usa rootDir=backend y compila/ejecuta desde backend/.
+#
+# Nota: las variables de entorno (DATABASE_URL, JWT_ACCESS_SECRET, etc.)
+# se configuran en el dashboard de Render, NO en este archivo.
+
+services:
+  - type: web
+    name: dyd-backend
+    runtime: node
+    rootDir: backend
+    buildCommand: npm install --include=dev && npm run build
+    startCommand: npx prisma migrate deploy && node dist/server.js
+    healthCheckPath: /api/health
+    autoDeploy: true
