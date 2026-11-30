@@ -4,3 +4,7 @@ dist/
 *.log
 .DS_Store
 respaldos/
+
+# Cache incremental de TypeScript (rompe el build en CI si se versiona)
+buildcache/
+*.tsbuildinfo

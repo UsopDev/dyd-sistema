@@ -3,3 +3,7 @@ uploads/
 .env
 .env.local
 coverage/
+
+# Cache incremental de TypeScript (rompe el build en CI si se versiona)
+buildcache/
+*.tsbuildinfo
