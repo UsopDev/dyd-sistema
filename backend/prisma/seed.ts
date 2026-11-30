@@ -15,7 +15,9 @@ function emailValido(
   const email = (valor ?? porDefecto)?.trim().toLowerCase();
 
   if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
-    console.error(`Define ${variable} con un correo válido (backend/.env o backend/.env.docker).`);
+    console.error(
+      `Define ${variable} con un correo válido (backend/.env o backend/.env.docker).`,
+    );
     process.exit(1);
   }
 
@@ -34,7 +36,10 @@ function passwordValida(valor: string | undefined, variable: string): string {
 }
 
 const adminEmail = emailValido(process.env.ADMIN_EMAIL, "ADMIN_EMAIL");
-const adminPassword = passwordValida(process.env.ADMIN_PASSWORD, "ADMIN_PASSWORD");
+const adminPassword = passwordValida(
+  process.env.ADMIN_PASSWORD,
+  "ADMIN_PASSWORD",
+);
 
 const tecnicoEmail = emailValido(
   process.env.DEMO_TECNICO_EMAIL,
@@ -81,7 +86,9 @@ await prisma.usuario.upsert({
   },
 });
 
-console.log("\nUsuarios del sistema listos. Re-ejecutar el seed restablece estas contraseñas:\n");
+console.log(
+  "\nUsuarios del sistema listos. Re-ejecutar el seed restablece estas contraseñas:\n",
+);
 console.table([
   { Rol: "Administrador", Email: adminEmail, Contraseña: adminPassword },
   { Rol: "Técnico", Email: tecnicoEmail, Contraseña: tecnicoPassword },
