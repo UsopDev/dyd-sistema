@@ -16,11 +16,9 @@ import {
   Download,
   FileText,
   Percent,
-  Printer,
   Users,
   Wallet,
   Wrench,
-  X,
   type LucideIcon,
 } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
@@ -34,6 +32,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/components/ui/toast";
 import { ErrorState } from "@/features/admin/components/states";
 import { DataTable, type Column } from "@/features/admin/components/data-table";
+import { ReportPreviewDialog } from "@/features/admin/components/report-preview-dialog";
 import { SalesByCategory } from "@/features/dashboard/components/sales-by-category";
 import {
   useReporteClientes,
@@ -47,10 +46,6 @@ import {
   useReporteTiempoOrden,
   useReporteTipos,
 } from "@/features/admin/hooks/use-reportes";
-import {
-  useClientesOpciones,
-  useUsuariosOpciones,
-} from "@/features/admin/hooks/use-admin-queries";
 import { dashboardApi } from "@/lib/admin-api";
 import { mensajeDeError } from "@/lib/http";
 import {
@@ -91,8 +86,6 @@ const EXPORTABLES: Array<{ value: ReporteExportable; label: string }> = [
   { value: "materiales-mas-usados", label: "Materiales más usados" },
   { value: "ingresos-por-mes", label: "Ingresos por mes" },
   { value: "tecnicos-rendimiento", label: "Rendimiento de técnicos" },
-  { value: "ordenes-excel", label: "Órdenes de trabajo (Excel)" },
-  { value: "ordenes-pdf", label: "Órdenes de trabajo (PDF)" },
 ];
 
 const COLOR_TIPO: Record<string, string> = {
@@ -277,22 +270,18 @@ export function ReportesPage() {
   const [vistaPreviaAbierta, setVistaPreviaAbierta] = useState(false);
   const [vistaPreviaUrl, setVistaPreviaUrl] = useState<string | null>(null);
   const [cargandoVistaPrevia, setCargandoVistaPrevia] = useState(false);
+  const [vistaPreviaError, setVistaPreviaError] = useState<string | null>(null);
   const vistaPreviaRequestId = useRef(0);
   const { toast } = useToast();
+
+  const periodoEtiqueta =
+    desde && hasta ? `${desde} — ${hasta}` : "Todo el historial";
 
   useEffect(() => {
     return () => {
       if (vistaPreviaUrl) URL.revokeObjectURL(vistaPreviaUrl);
     };
   }, [vistaPreviaUrl]);
-
-  // Filtros opcionales solo para el reporte de órdenes de trabajo
-  const [ordenCliente, setOrdenCliente] = useState<string | undefined>();
-  const [ordenTecnico, setOrdenTecnico] = useState<string | undefined>();
-  const [ordenEstado, setOrdenEstado] = useState<string | undefined>();
-
-  const opcionesClientes = useClientesOpciones();
-  const opcionesTecnicos = useUsuariosOpciones("TECNICO");
 
   const rangoInvalido = Boolean(desde && hasta && desde > hasta);
   const rango = {
@@ -350,18 +339,10 @@ export function ReportesPage() {
     setVistaPreviaAbierta(true);
     setCargandoVistaPrevia(true);
     setVistaPreviaUrl(null);
+    setVistaPreviaError(null);
 
     try {
-      const url =
-        tipoExport === "ordenes-excel" || tipoExport === "ordenes-pdf"
-          ? await dashboardApi.vistaPreviaOrdenesPdf({
-              fecha_desde: desde,
-              fecha_hasta: hasta,
-              id_cliente: ordenCliente,
-              id_tecnico: ordenTecnico,
-              estado: ordenEstado,
-            })
-          : await dashboardApi.vistaPreviaPdf(tipoExport, desde, hasta);
+      const url = await dashboardApi.vistaPreviaPdf(tipoExport, desde, hasta);
 
       if (requestId === vistaPreviaRequestId.current) {
         setVistaPreviaUrl(url);
@@ -370,12 +351,7 @@ export function ReportesPage() {
       }
     } catch (errorVista) {
       if (requestId === vistaPreviaRequestId.current) {
-        setVistaPreviaAbierta(false);
-        toast({
-          title: "No se pudo generar la vista previa",
-          description: mensajeDeError(errorVista),
-          variant: "error",
-        });
+        setVistaPreviaError(mensajeDeError(errorVista));
       }
     } finally {
       if (requestId === vistaPreviaRequestId.current) {
@@ -397,23 +373,7 @@ export function ReportesPage() {
     setExportando(tipoExport);
 
     try {
-      if (tipoExport === "ordenes-excel") {
-        await dashboardApi.descargarOrdenesXlsx({
-          fecha_desde: desde,
-          fecha_hasta: hasta,
-          id_cliente: ordenCliente,
-          id_tecnico: ordenTecnico,
-          estado: ordenEstado,
-        });
-      } else if (tipoExport === "ordenes-pdf") {
-        await dashboardApi.descargarOrdenesPdf({
-          fecha_desde: desde,
-          fecha_hasta: hasta,
-          id_cliente: ordenCliente,
-          id_tecnico: ordenTecnico,
-          estado: ordenEstado,
-        });
-      } else if (formatoExport === "xlsx") {
+      if (formatoExport === "xlsx") {
         await dashboardApi.descargarXlsx(tipoExport, rango.desde, rango.hasta);
       } else if (formatoExport === "pdf") {
         await dashboardApi.descargarPdf(tipoExport, rango.desde, rango.hasta);
@@ -657,109 +617,6 @@ export function ReportesPage() {
               </Select>
             </label>
 
-            {tipoExport === "ordenes-excel" || tipoExport === "ordenes-pdf" ? (
-              <>
-                <label className="block sm:hidden">
-                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                    Cliente
-                  </span>
-                  <Select
-                    value={ordenCliente ?? ""}
-                    onChange={(event) =>
-                      setOrdenCliente(event.target.value || undefined)
-                    }
-                    aria-label="Cliente"
-                    className="w-full"
-                  >
-                    <option value="">Todos</option>
-                    {opcionesClientes.data?.map((c) => (
-                      <option key={c.id_cliente} value={c.id_cliente}>
-                        {c.razon_social}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="hidden sm:block">
-                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                    Cliente
-                  </span>
-                  <Select
-                    value={ordenCliente ?? ""}
-                    onChange={(event) =>
-                      setOrdenCliente(event.target.value || undefined)
-                    }
-                    aria-label="Cliente"
-                    className="sm:w-[140px]"
-                  >
-                    <option value="">Todos</option>
-                    {opcionesClientes.data?.map((c) => (
-                      <option key={c.id_cliente} value={c.id_cliente}>
-                        {c.razon_social}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="block sm:hidden">
-                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                    Técnico
-                  </span>
-                  <Select
-                    value={ordenTecnico ?? ""}
-                    onChange={(event) =>
-                      setOrdenTecnico(event.target.value || undefined)
-                    }
-                    aria-label="Técnico"
-                    className="w-full"
-                  >
-                    <option value="">Todos</option>
-                    {opcionesTecnicos.data?.map((u) => (
-                      <option key={u.id_usuario} value={u.id_usuario}>
-                        {u.nombres} {u.apellidos}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="hidden sm:block">
-                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                    Técnico
-                  </span>
-                  <Select
-                    value={ordenTecnico ?? ""}
-                    onChange={(event) =>
-                      setOrdenTecnico(event.target.value || undefined)
-                    }
-                    aria-label="Técnico"
-                    className="sm:w-[140px]"
-                  >
-                    <option value="">Todos</option>
-                    {opcionesTecnicos.data?.map((u) => (
-                      <option key={u.id_usuario} value={u.id_usuario}>
-                        {u.nombres} {u.apellidos}
-                      </option>
-                    ))}
-                  </Select>
-                </label>
-                <label className="block sm:hidden">
-                  <span className="mb-1 block text-[11px] font-bold uppercase tracking-[0.08em] text-slate-400">
-                    Estado
-                  </span>
-                  <Select
-                    value={ordenEstado ?? ""}
-                    onChange={(event) =>
-                      setOrdenEstado(event.target.value || undefined)
-                    }
-                    aria-label="Estado"
-                    className="w-full"
-                  >
-                    <option value="">Todos</option>
-                    <option value="PENDIENTE">Pendiente</option>
-                    <option value="EN_PROCESO">En proceso</option>
-                    <option value="FINALIZADA">Finalizada</option>
-                    <option value="CANCELADA">Cancelada</option>
-                  </Select>
-                </label>
-              </>
-            ) : null}
             <Button
               type="button"
               variant="outline"
@@ -999,39 +856,17 @@ export function ReportesPage() {
           />
         </div>
       </GlassCard>
-      {vistaPreviaAbierta && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm" onClick={cerrarVistaPrevia}>
-          <div className="relative w-full max-w-4xl max-h-[90vh] bg-white rounded-2xl shadow-xl overflow-hidden" onClick={(e) => e.stopPropagation()}>
-            <div className="flex items-center justify-between p-4 border-b border-slate-200">
-              <h2 className="text-lg font-bold text-slate-900">Vista previa de impresión</h2>
-              <div className="flex items-center gap-2">
-                <Button variant="outline" size="sm" onClick={() => window.print()}>
-                  <Printer className="h-4 w-4" />
-                  Imprimir
-                </Button>
-                <Button variant="ghost" size="icon" onClick={cerrarVistaPrevia} aria-label="Cerrar">
-                  <X className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
-            <div className="h-[70vh] overflow-auto p-4">
-              {vistaPreviaUrl ? (
-                <iframe
-                  src={vistaPreviaUrl}
-                  className="w-full h-full border-0"
-                  title="Vista previa del reporte"
-                />
-              ) : (
-                <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                  {cargandoVistaPrevia
-                    ? "Generando vista previa…"
-                    : "No se pudo generar la vista previa"}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
+      <ReportPreviewDialog
+        open={vistaPreviaAbierta}
+        title={EXPORTABLES.find((item) => item.value === tipoExport)?.label ?? "Reporte"}
+        subtitle={periodoEtiqueta}
+        fileName={`${tipoExport}-${fechaISO(new Date())}.pdf`}
+        url={vistaPreviaUrl}
+        loading={cargandoVistaPrevia}
+        error={vistaPreviaError}
+        onRetry={abrirVistaPrevia}
+        onClose={cerrarVistaPrevia}
+      />
     </div>
   );
 }

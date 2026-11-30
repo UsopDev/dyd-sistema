@@ -611,9 +611,7 @@ export type ReporteExportable =
   | "materiales-mas-usados"
   | "ingresos-por-mes"
   | "tecnicos-rendimiento"
-  | "resumen"
-  | "ordenes-excel"
-  | "ordenes-pdf";
+  | "resumen";
 
 export interface FiltrosAdmin {
   q?: string;

@@ -1,5 +1,7 @@
-import pkg from "pdfmake";
-const { createPdf } = pkg;
+import pdfMake from "pdfmake";
+import vfs from "pdfmake/build/vfs_fonts.js";
+
+(pdfMake as unknown as { vfs: unknown }).vfs = vfs;
 import {
   TONOS,
   COLORES_REPORTE,
@@ -378,7 +380,7 @@ export async function generarPdfOrdenes(
     ],
   };
 
-  const pdf = createPdf(docDefinition);
+  const pdf = pdfMake.createPdf(docDefinition);
   const buffer = await pdf.getBuffer();
 
   const clienteSlug = (filtros?.cliente ?? "todos")

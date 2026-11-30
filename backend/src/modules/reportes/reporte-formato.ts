@@ -2,10 +2,10 @@
  * Formato de fechas, números y moneda para los reportes.
  *
  * La zona se fija explícitamente para que el resultado no dependa de la
- * configuración del servidor. Bolivia no aplica horario de verano: UTC-4 fijo.
+ * configuración del servidor. Perú no aplica horario de verano: UTC-5 fijo.
  */
-export const ZONA_HORARIA_REPORTE = "America/La_Paz";
-export const MONEDA_REPORTE = "Bs";
+export const ZONA_HORARIA_REPORTE = "America/Lima";
+export const MONEDA_REPORTE = "S/";
 
 const MESES = [
   "enero",
@@ -22,28 +22,28 @@ const MESES = [
   "diciembre",
 ];
 
-const FMT_ENTERO = new Intl.NumberFormat("es-BO", {
+const FMT_ENTERO = new Intl.NumberFormat("es-PE", {
   maximumFractionDigits: 0,
 });
 
-const FMT_DECIMAL = new Intl.NumberFormat("es-BO", {
+const FMT_DECIMAL = new Intl.NumberFormat("es-PE", {
   minimumFractionDigits: 1,
   maximumFractionDigits: 1,
 });
 
-const FMT_MONEDA = new Intl.NumberFormat("es-BO", {
+const FMT_MONEDA = new Intl.NumberFormat("es-PE", {
   minimumFractionDigits: 2,
   maximumFractionDigits: 2,
 });
 
-const FMT_DIA = new Intl.DateTimeFormat("es-BO", {
+const FMT_DIA = new Intl.DateTimeFormat("es-PE", {
   timeZone: ZONA_HORARIA_REPORTE,
   day: "2-digit",
   month: "2-digit",
   year: "numeric",
 });
 
-const FMT_DIA_HORA = new Intl.DateTimeFormat("es-BO", {
+const FMT_DIA_HORA = new Intl.DateTimeFormat("es-PE", {
   timeZone: ZONA_HORARIA_REPORTE,
   day: "2-digit",
   month: "2-digit",
@@ -84,12 +84,12 @@ function partesDeISO(iso: string): PartesDia {
   return { anio, mes, dia };
 }
 
-/** Día actual en La Paz como `AAAA-MM-DD`. */
+/** Día actual en Lima como `AAAA-MM-DD`. */
 export function fechaISOEnZona(fecha = new Date()): string {
   return FMT_PARTES.format(fecha);
 }
 
-/** Primer y último día del mes actual en La Paz. */
+/** Primer y último día del mes actual en Lima. */
 export function rangoMesActual(): { desde: string; hasta: string } {
   const hoy = fechaISOEnZona();
   const [anio, mes] = hoy.split("-").map(Number);
@@ -101,7 +101,7 @@ export function rangoMesActual(): { desde: string; hasta: string } {
   };
 }
 
-/** `27/11/2026`. Acepta un `Date` (se convierte a La Paz) o un `AAAA-MM-DD`. */
+/** `27/11/2026`. Acepta un `Date` (se convierte a Lima) o un `AAAA-MM-DD`. */
 export function fechaCorta(valor: Date | string | null | undefined): string {
   if (!valor) return "—";
   if (typeof valor === "string" && esDiaISO(valor)) {
@@ -164,14 +164,21 @@ export function redondear(valor: number, decimales = 2): number {
   return Math.round((valor + Number.EPSILON) * factor) / factor;
 }
 
-/** Convierte `AAAA-MM-DD` en el inicio del día en La Paz (UTC-4). */
-export function inicioDiaLaPaz(iso: string): Date {
-  return new Date(`${iso}T04:00:00.000Z`);
+/** Convierte `AAAA-MM-DD` en el inicio del día en Lima (UTC-5). */
+export function inicioDiaLima(iso: string): Date {
+  return new Date(`${iso}T05:00:00.000Z`);
 }
 
-/** Convierte `AAAA-MM-DD` en el último milisegundo del día en La Paz. */
-export function finDiaLaPaz(iso: string): Date {
-  return new Date(new Date(`${iso}T04:00:00.000Z`).getTime() + 86_400_000 - 1);
+/** Convierte `AAAA-MM-DD` en el último milisegundo del día en Lima. */
+export function finDiaLima(iso: string): Date {
+  return new Date(new Date(`${iso}T05:00:00.000Z`).getTime() + 86_400_000 - 1);
+}
+
+/** `noviembre 2026` a partir de un `AAAA-MM`. */
+export function mesCorto(valor: string): string {
+  const [anio, mes] = valor.split("-").map(Number);
+  if (!anio || !mes || mes < 1 || mes > 12) return valor;
+  return `${MESES[mes - 1]} ${anio}`;
 }
 
 /** Texto seguro para nombres de archivo. */

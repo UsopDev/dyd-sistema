@@ -22,7 +22,7 @@ export interface FiltroReporteOrdenes {
 export interface FilaOrden {
   id_orden_trabajo: string;
   codigo: string | null;
-  fecha: string; // creado_en formateado en La Paz
+  fecha: string; // creado_en formateado en Lima
   cliente: string;
   maquina: string;
   tecnico: string;

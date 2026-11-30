@@ -4,10 +4,20 @@ import { prisma } from "../../lib/prisma.js";
 import { validar } from "../../lib/validar.js";
 import { requireRol } from "../../middleware/auth.js";
 import { whereRangoFecha } from "../../lib/filtros.js";
-import { fechaLarga } from "./reporte-formato.js";
+import {
+  fechaHoraCorta,
+  fechaISOEnZona,
+  fechaLarga,
+  slugArchivo,
+} from "./reporte-formato.js";
 import type { EstadoSolicitud, TipoServicio, Prioridad } from "@prisma/client";
 import { reporteOrdenesController } from "./reporteOrdenes.controller.js";
-import { generarExcelGenerico, generarPdfGenerico } from "./reporteGenerico.service.js";
+import { presentarReporte } from "./reporte-catalogo.js";
+import {
+  formatearValorReporte,
+  generarExcelGenerico,
+  generarPdfGenerico,
+} from "./reporteGenerico.service.js";
 
 export const reportesRouter = Router();
 
@@ -478,47 +488,43 @@ reportesRouter.get("/resumen", soloAdmin, async (req, res) => {
   });
 });
 
-// Helper para convertir a CSV
-function aCSV(data: unknown[]): string {
-  if (data.length === 0) return "";
-  const headers = Object.keys(data[0] as object);
-  const filas = data.map((row) =>
-    headers.map((h) => {
-      const val = (row as Record<string, unknown>)[h];
-      if (val === null || val === undefined) return "";
-      const str = String(val);
-      return str.includes(",") || str.includes('"') || str.includes("\n")
-        ? `"${str.replace(/"/g, '""')}"`
-        : str;
-    }).join(","),
-  );
-  return [headers.join(","), ...filas].join("\n");
+/** Escapa un valor para CSV respetando comas, comillas y saltos de línea. */
+function escaparCSV(valor: string): string {
+  return valor.includes(",") || valor.includes('"') || valor.includes("\n")
+    ? `"${valor.replace(/"/g, '""')}"`
+    : valor;
 }
 
-/**
- * Aplana un objeto anidado en claves planas con notación de puntos.
- * Ej: { solicitudes: { total: 1, finalizadas: 1 } }
- * → { "solicitudes.total": 1, "solicitudes.finalizadas": 1 }
- * Evita mostrar JSON string en las celdas del reporte.
- */
-function aplanarFila(obj: Record<string, unknown>, prefijo = ""): Record<string, unknown> {
-  const resultado: Record<string, unknown> = {};
-  for (const [key, valor] of Object.entries(obj)) {
-    const claveCompleta = prefijo ? `${prefijo}.${key}` : key;
-    if (valor !== null && valor !== undefined && typeof valor === "object" && !Array.isArray(valor)) {
-      Object.assign(resultado, aplanarFila(valor as Record<string, unknown>, claveCompleta));
-    } else {
-      resultado[claveCompleta] = valor === null || valor === undefined ? "" : valor;
-    }
+/** CSV legible usando las etiquetas, formatos y totales del catálogo. */
+function aCSVConColumnas(
+  filas: Record<string, unknown>[],
+  columnas: Array<{ key: string; label: string; formato?: Parameters<typeof formatearValorReporte>[1]; total?: boolean }>,
+): string {
+  const lineas: string[][] = [columnas.map((columna) => columna.label)];
+
+  for (const fila of filas) {
+    lineas.push(
+      columnas.map((columna) =>
+        formatearValorReporte(fila[columna.key], columna.formato),
+      ),
+    );
   }
-  return resultado;
-}
 
-/**
- * Convierte filas (array de objetos) en filas planas, aplanando objetos anidados.
- */
-function filasPlanas(filas: Record<string, unknown>[]): Record<string, unknown>[] {
-  return filas.map((row) => aplanarFila(row));
+  if (columnas.some((columna) => columna.total)) {
+    lineas.push(
+      columnas.map((columna, indice) => {
+        if (indice === 0) return "TOTAL";
+        if (!columna.total) return "";
+        const suma = filas.reduce((acc, fila) => {
+          const n = Number(fila[columna.key]);
+          return acc + (Number.isFinite(n) ? n : 0);
+        }, 0);
+        return formatearValorReporte(suma, columna.formato);
+      }),
+    );
+  }
+
+  return lineas.map((linea) => linea.map(escaparCSV).join(",")).join("\n");
 }
 
 // 12. Exportar a CSV (genérico para cualquier reporte)
@@ -684,73 +690,62 @@ reportesRouter.get("/exportar/:tipo", soloAdmin, async (req, res) => {
     return;
   }
 
+  const presentado = presentarReporte(tipo, resultado);
+  if (!presentado) {
+    res.status(500).json({ error: "No se pudo presentar el reporte" });
+    return;
+  }
+
   const formato = format === "xlsx" ? "xlsx" : format === "csv" ? "csv" : format === "pdf" ? "pdf" : "json";
 
   const desde = filtrosFecha?.fecha_desde ?? "";
   const hasta = filtrosFecha?.fecha_hasta ?? "";
-  const fechaStr = new Date().toISOString().slice(0, 10);
+  const fechaStr = fechaISOEnZona();
   const sesion = (res as any).locals?.sesion as { id?: string } | undefined;
   const generadoPor = sesion?.id ? await nombreUsuarioReporte(sesion.id) : "Sistema";
-  const generadoEn = new Date().toLocaleString("es-BO", { timeZone: "America/La_Paz" });
+  const generadoEn = `Generado el ${fechaHoraCorta(new Date())}`;
+  const periodo =
+    desde || hasta
+      ? `${desde ? fechaLarga(desde) : "inicio"} — ${hasta ? fechaLarga(hasta) : "hoy"}`
+      : "Todo el historial";
+  const nombreBase = `${slugArchivo(presentado.titulo)}-${fechaStr}`;
 
   if (formato === "xlsx") {
-    const filas: Record<string, unknown>[] =
-      "data" in resultado && Array.isArray((resultado as { data: unknown[] }).data)
-        ? ((resultado as { data: unknown[] }).data as Record<string, unknown>[])
-        : [resultado as Record<string, unknown>];
-
-    const filasAplanadas = filasPlanas(filas);
-
     const buffer = await generarExcelGenerico({
-      titulo: tipo,
-      subtitulo: "Reporte generado por el Sistema de Gestión DYD",
-      periodo: `${fechaLarga(desde)} — ${fechaLarga(hasta)}`,
+      titulo: presentado.titulo,
+      subtitulo: presentado.subtitulo,
+      periodo,
       generadoPor,
       generadoEn,
-      filas: filasAplanadas,
+      filas: presentado.filas,
+      columnas: presentado.columnas,
     });
 
     res.setHeader("Content-Type", "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet");
-    res.setHeader("Content-Disposition", `attachment; filename="${tipo}-${fechaStr}.xlsx"`);
+    res.setHeader("Content-Disposition", `attachment; filename="${nombreBase}.xlsx"`);
     res.send(buffer);
   } else if (formato === "csv") {
-    const filas: Record<string, unknown>[] =
-      "data" in resultado && Array.isArray((resultado as { data: unknown[] }).data)
-        ? ((resultado as { data: unknown[] }).data as Record<string, unknown>[])
-        : [resultado as Record<string, unknown>];
-
-    const filasAplanadas = filasPlanas(filas);
-    const csvData = aCSV(filasAplanadas);
+    const csvData = aCSVConColumnas(presentado.filas, presentado.columnas);
     res.setHeader("Content-Type", "text/csv; charset=utf-8");
-    res.setHeader("Content-Disposition", `attachment; filename="${tipo}-${fechaStr}.csv"`);
+    res.setHeader("Content-Disposition", `attachment; filename="${nombreBase}.csv"`);
     res.send(csvData);
   } else if (formato === "pdf") {
-    const filas: Record<string, unknown>[] =
-      "data" in resultado && Array.isArray((resultado as { data: unknown[] }).data)
-        ? ((resultado as { data: unknown[] }).data as Record<string, unknown>[])
-        : [resultado as Record<string, unknown>];
-
-    const filasAplanadas = filasPlanas(filas);
-    const columnas = filasAplanadas.length > 0 ? Object.keys(filasAplanadas[0]).map((key) => ({
-      key,
-      label: key.replace(/_/g, " ").replace(/\b\w/g, (l) => l.toUpperCase()),
-    })) : [];
-
     const buffer = await generarPdfGenerico({
-      titulo: tipo,
-      subtitulo: "Reporte generado por el Sistema de Gestión DYD",
-      periodo: `${fechaLarga(desde)} — ${fechaLarga(hasta)}`,
+      titulo: presentado.titulo,
+      subtitulo: presentado.subtitulo,
+      periodo,
       generadoPor,
       generadoEn,
-      filas: filasAplanadas,
-      columnas,
-      filtrosTexto: `desde=${desde} hasta=${hasta}`,
+      filas: presentado.filas,
+      columnas: presentado.columnas,
+      orientacion: presentado.orientacion,
+      kpis: presentado.kpis,
     });
 
     const inline = Array.isArray(req.query.inline) ? req.query.inline[0] : req.query.inline;
     const disposition = inline === "true" ? "inline" : "attachment";
     res.setHeader("Content-Type", "application/pdf");
-    res.setHeader("Content-Disposition", `${disposition}; filename="${tipo}-${fechaStr}.pdf"`);
+    res.setHeader("Content-Disposition", `${disposition}; filename="${nombreBase}.pdf"`);
     res.send(buffer);
   } else {
     res.json(resultado);
