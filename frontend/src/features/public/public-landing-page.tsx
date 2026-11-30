@@ -8,6 +8,7 @@ import {
   Gauge,
   Mail,
   MapPin,
+  MessageCircle,
   Phone,
   Ruler,
   Sparkles,
@@ -88,6 +89,24 @@ export function PublicLandingPage() {
     }
   }, [usuario, cargando, navigate]);
 
+  useEffect(() => {
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add("revealed");
+            observer.unobserve(entry.target);
+          }
+        });
+      },
+      { threshold: 0.1 }
+    );
+
+    document.querySelectorAll(".reveal").forEach((el) => observer.observe(el));
+
+    return () => observer.disconnect();
+  }, []);
+
   return (
     <div className="min-h-screen bg-[#f4f8ff]">
       {/* Header */}
@@ -117,7 +136,7 @@ export function PublicLandingPage() {
       </header>
 
       {/* Hero */}
-      <section id="inicio" className="relative overflow-hidden">
+      <section id="inicio" className="reveal relative overflow-hidden">
         <div
           aria-hidden
           className="pointer-events-none absolute inset-0 bg-[radial-gradient(900px_500px_at_12%_-10%,rgba(37,99,235,0.18),transparent_60%),radial-gradient(700px_420px_at_92%_8%,rgba(56,189,248,0.20),transparent_62%)]"
@@ -227,7 +246,7 @@ export function PublicLandingPage() {
       </section>
 
       {/* Servicios */}
-      <section id="servicios" className="border-t border-slate-200/70 bg-white/55 py-20 lg:py-28">
+      <section id="servicios" className="reveal border-t border-slate-200/70 bg-white/55 py-20 lg:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
             <p className="text-xs font-semibold uppercase tracking-[0.16em] text-blue-700">
@@ -265,7 +284,7 @@ export function PublicLandingPage() {
       </section>
 
       {/* La empresa */}
-      <section id="empresa" className="py-20 lg:py-28">
+      <section id="empresa" className="reveal py-20 lg:py-28">
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="grid gap-14 lg:grid-cols-[0.95fr_1.05fr] lg:items-center">
             <div>
@@ -329,7 +348,7 @@ export function PublicLandingPage() {
       {/* Contacto */}
       <section
         id="contacto"
-        className="border-t border-slate-200/70 bg-white/55 py-20 lg:py-28"
+        className="reveal border-t border-slate-200/70 bg-white/55 py-20 lg:py-28"
       >
         <div className="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
           <div className="max-w-2xl">
@@ -345,7 +364,7 @@ export function PublicLandingPage() {
             </p>
           </div>
 
-          <div className="mt-12 grid gap-6 lg:grid-cols-[0.85fr_1.15fr]">
+          <div className="mt-12 max-w-3xl mx-auto">
             <GlassCard className="p-7">
               <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
                 Datos de la empresa
@@ -409,108 +428,6 @@ export function PublicLandingPage() {
                   </div>
                 </div>
               </dl>
-            </GlassCard>
-
-            <GlassCard className="p-7">
-              <h3 className="text-sm font-semibold uppercase tracking-wide text-slate-500">
-                Solicitar información
-              </h3>
-              <form
-                className="mt-6 space-y-5"
-                onSubmit={(event) => {
-                  event.preventDefault();
-                }}
-              >
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="contacto-nombre"
-                      className="mb-1.5 block text-sm font-medium text-slate-700"
-                    >
-                      Nombre y apellido
-                    </label>
-                    <input
-                      id="contacto-nombre"
-                      name="nombre"
-                      type="text"
-                      placeholder="María Quispe"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="contacto-empresa"
-                      className="mb-1.5 block text-sm font-medium text-slate-700"
-                    >
-                      Empresa
-                    </label>
-                    <input
-                      id="contacto-empresa"
-                      name="empresa"
-                      type="text"
-                      placeholder="Textiles del Norte S.A.C."
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                    />
-                  </div>
-                </div>
-                <div className="grid gap-5 sm:grid-cols-2">
-                  <div>
-                    <label
-                      htmlFor="contacto-telefono"
-                      className="mb-1.5 block text-sm font-medium text-slate-700"
-                    >
-                      Teléfono
-                    </label>
-                    <input
-                      id="contacto-telefono"
-                      name="telefono"
-                      type="tel"
-                      placeholder="+51 978 719 848"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                    />
-                  </div>
-                  <div>
-                    <label
-                      htmlFor="contacto-email"
-                      className="mb-1.5 block text-sm font-medium text-slate-700"
-                    >
-                      Correo
-                    </label>
-                    <input
-                      id="contacto-email"
-                      name="email"
-                      type="email"
-                      placeholder="operaciones@empresa.com"
-                      className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                    />
-                  </div>
-                </div>
-                <div>
-                  <label
-                    htmlFor="contacto-mensaje"
-                    className="mb-1.5 block text-sm font-medium text-slate-700"
-                  >
-                    ¿Qué necesita?
-                  </label>
-                  <textarea
-                    id="contacto-mensaje"
-                    name="mensaje"
-                    rows={4}
-                    placeholder="Detalle el equipo y la falla o el mantenimiento requerido."
-                    className="w-full resize-none rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm text-slate-900 outline-none transition focus:border-blue-500 focus:ring-4 focus:ring-blue-500/10"
-                  />
-                </div>
-                <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-                  <Button type="submit" size="lg">
-                    Enviar solicitud
-                    <ArrowRight className="h-4 w-4" />
-                  </Button>
-                  <p className="text-xs leading-relaxed text-slate-500">
-                    Formulario de demostración. El canal oficial de contacto se habilita cuando la
-                    empresa publique sus datos.
-                  </p>
-                </div>
-              </form>
             </GlassCard>
           </div>
         </div>
@@ -580,6 +497,18 @@ export function PublicLandingPage() {
           </div>
         </div>
       </footer>
+
+      {/* Botón flotante de WhatsApp */}
+      <a
+        href="https://wa.me/51978719848?text=Hola%20DYD%2C%20quisiera%20m%C3%A1s%20informaci%C3%B3n%20sobre%20sus%20servicios"
+        target="_blank"
+        rel="noreferrer noopener"
+        className="fixed bottom-6 right-6 z-50 flex h-14 w-14 items-center justify-center rounded-full bg-green-500 text-white shadow-lg shadow-green-500/30 transition-all hover:scale-110 hover:bg-green-600 focus:outline-none focus:ring-2 focus:ring-green-500/50"
+        aria-label="Escríbenos por WhatsApp"
+      >
+        <MessageCircle className="h-7 w-7" />
+        <span className="sr-only">Escríbenos por WhatsApp +51 978 719 848</span>
+      </a>
     </div>
   );
 }

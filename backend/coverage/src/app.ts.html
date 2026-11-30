@@ -36,28 +36,28 @@
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Statements</span>
-                <span class='fraction'>0/54</span>
+                <span class='fraction'>0/61</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Branches</span>
-                <span class='fraction'>0/19</span>
+                <span class='fraction'>0/29</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Functions</span>
-                <span class='fraction'>0/9</span>
+                <span class='fraction'>0/10</span>
             </div>
         
             
             <div class='fl pad1y space-right2'>
                 <span class="strong">0% </span>
                 <span class="quiet">Lines</span>
-                <span class='fraction'>0/54</span>
+                <span class='fraction'>0/61</span>
             </div>
         
             
@@ -261,7 +261,31 @@
 <a name='L185'></a><a href='#L185'>185</a>
 <a name='L186'></a><a href='#L186'>186</a>
 <a name='L187'></a><a href='#L187'>187</a>
-<a name='L188'></a><a href='#L188'>188</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
+<a name='L188'></a><a href='#L188'>188</a>
+<a name='L189'></a><a href='#L189'>189</a>
+<a name='L190'></a><a href='#L190'>190</a>
+<a name='L191'></a><a href='#L191'>191</a>
+<a name='L192'></a><a href='#L192'>192</a>
+<a name='L193'></a><a href='#L193'>193</a>
+<a name='L194'></a><a href='#L194'>194</a>
+<a name='L195'></a><a href='#L195'>195</a>
+<a name='L196'></a><a href='#L196'>196</a>
+<a name='L197'></a><a href='#L197'>197</a>
+<a name='L198'></a><a href='#L198'>198</a>
+<a name='L199'></a><a href='#L199'>199</a>
+<a name='L200'></a><a href='#L200'>200</a>
+<a name='L201'></a><a href='#L201'>201</a>
+<a name='L202'></a><a href='#L202'>202</a>
+<a name='L203'></a><a href='#L203'>203</a>
+<a name='L204'></a><a href='#L204'>204</a>
+<a name='L205'></a><a href='#L205'>205</a>
+<a name='L206'></a><a href='#L206'>206</a>
+<a name='L207'></a><a href='#L207'>207</a>
+<a name='L208'></a><a href='#L208'>208</a>
+<a name='L209'></a><a href='#L209'>209</a>
+<a name='L210'></a><a href='#L210'>210</a>
+<a name='L211'></a><a href='#L211'>211</a>
+<a name='L212'></a><a href='#L212'>212</a></td><td class="line-coverage quiet"><span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -331,7 +355,31 @@
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-no">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
+<span class="cline-any cline-neutral">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-no">&nbsp;</span>
 <span class="cline-any cline-neutral">&nbsp;</span>
@@ -457,7 +505,7 @@ import swaggerUi from "swagger-ui-express";
 import { randomUUID } from "node:crypto";
 import { prisma } from "./lib/prisma.js";
 import { openApiSpec } from "./lib/openapi.js";
-import { createRequestLogger } from "./lib/logger.js";
+import { createRequestLogger, logger } from "./lib/logger.js";
 import { authRouter } from "./modules/auth/auth.routes.js";
 import { usuariosRouter } from "./modules/usuarios/usuarios.routes.js";
 import { clientesRouter } from "./modules/clientes/clientes.routes.js";
@@ -518,7 +566,31 @@ export const app = <span class="cstat-no" title="statement not covered" >express
 &nbsp;
 // Seguridad y parsing
 <span class="cstat-no" title="statement not covered" >app.use(helmet());</span>
-<span class="cstat-no" title="statement not covered" >app.use(cors({ origin: "http://localhost:5173", credentials: true }));</span>
+&nbsp;
+const origenesPermitidos = <span class="cstat-no" title="statement not covered" >env.CORS_ORIGIN ?? ["http://localhost:5173"];</span>
+&nbsp;
+<span class="cstat-no" title="statement not covered" >if (env.NODE_ENV === "production" &amp;&amp; !env.CORS_ORIGIN?.length) {</span>
+<span class="cstat-no" title="statement not covered" >  logger.warn(</span>
+    "CORS_ORIGIN no está definido en producción; se usa http://localhost:5173. Configurá el dominio del frontend.",
+  );
+}
+&nbsp;
+<span class="cstat-no" title="statement not covered" >app.use(</span>
+  cors({
+<span class="fstat-no" title="function not covered" >    origin(o</span>rigin, callback) {
+      // Sin Origin: health checks, curl y requests del mismo origen.
+<span class="cstat-no" title="statement not covered" >      if (!origin || origenesPermitidos.includes(origin)) {</span>
+<span class="cstat-no" title="statement not covered" >        callback(null, true);</span>
+<span class="cstat-no" title="statement not covered" >        return;</span>
+      }
+&nbsp;
+      // No tiramos error para no convertir un CORS denegado en un 500.
+<span class="cstat-no" title="statement not covered" >      callback(null, false);</span>
+    },
+    credentials: true,
+  }),
+);
+&nbsp;
 <span class="cstat-no" title="statement not covered" >app.use(express.json());</span>
 <span class="cstat-no" title="statement not covered" >app.use(cookieParser());</span>
 &nbsp;
@@ -642,7 +714,7 @@ declare global {
             <div class='footer quiet pad2 space-top1 center small'>
                 Code coverage generated by
                 <a href="https://vitest.dev/" target="_blank" rel="noopener noreferrer">Vitest</a>
-                at 2026-11-27T04:57:45.779Z
+                at 2026-11-30T03:11:48.395Z
             </div>
         <script src="../prettify.js"></script>
         <script>
