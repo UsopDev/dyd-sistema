@@ -80,6 +80,53 @@ src/
 - Al inicializar, el proveedor consulta `/api/auth/me`. Ante un `401`, el interceptor de axios refresca la sesión una sola vez y reintenta la petición original.
 - Si el refresco falla, se limpia la sesión y las guardas redirigen al login.
 
+## Relay de correo (producción)
+
+Render Free bloquea los puertos SMTP, así que el backend de producción no envía correo directo: hace `POST` HTTPS a la función `api/send-mail.ts` de este proyecto en Vercel, y Vercel envía por Gmail.
+
+```
+Render --HTTPS--> /api/send-mail (Vercel) --SMTP 465--> Gmail --> destinatario
+```
+
+La función prioriza el filesystem sobre el rewrite `/api/:path*`, por lo que convive con el proxy actual hacia Render.
+
+**Vercel → Environment Variables**
+
+```env
+SMTP_HOST=smtp.gmail.com
+SMTP_PORT=465
+SMTP_USER=tu-correo@gmail.com
+SMTP_PASS=contraseña-de-aplicación-de-gmail
+SMTP_FROM=Soldaduras Especiales DYD <tu-correo@gmail.com>
+MAIL_RELAY_SECRET=un-secreto-largo-y-aleatorio
+```
+
+- Usá una contraseña de aplicación de Gmail, no la contraseña normal.
+- `SMTP_FROM` va sin comillas en el panel de Vercel.
+- El deploy debe ser de **Production** (los previews pueden tener protección y Render no podría llamarlos).
+
+**Render → Environment Variables**
+
+```env
+MAIL_RELAY_URL=https://tu-app.vercel.app/api/send-mail
+MAIL_RELAY_SECRET=el-mismo-secreto
+```
+
+Si el backend conserva las `SMTP_*`, no hay conflicto: el relay tiene prioridad.
+
+**Prueba manual**
+
+```bash
+curl -X POST "https://tu-app.vercel.app/api/send-mail" \
+  -H "content-type: application/json" \
+  -H "x-relay-secret: tu-secreto" \
+  -d '{"to":"tu-correo@gmail.com","subject":"Prueba DyD","text":"Hola"}'
+```
+
+Debe responder `{"ok":true,"messageId":"..."}`. Sin el header o con un secreto incorrecto responde `401`.
+
+En desarrollo local se puede seguir usando SMTP directo (`backend/.env`) sin configurar el relay.
+
 ## Scripts
 
 ```bash

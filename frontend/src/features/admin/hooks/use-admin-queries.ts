@@ -613,14 +613,14 @@ export function useAlertasPreventivas(idMaquina?: string) {
   });
 }
 
-export function useForzarEnvioAlertas() {
+export function useEnviarAlertaPreventivo() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: () => preventivosApi.forzarEnvioAlertas(),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminKeys.preventivos.alertas() });
-    },
+    mutationFn: (id: string) => preventivosApi.enviarAlerta(id),
+    // También refrescamos si falla: el 409 significa que el envío ya existía.
+    onSuccess: () => invalidarAdmin(queryClient),
+    onError: () => invalidarAdmin(queryClient),
   });
 }
 

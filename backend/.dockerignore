@@ -5,3 +5,6 @@ dist
 uploads
 *.log
 opencode.json
+# Nunca meter credenciales en la imagen: en Docker se pasan por env_file/environment.
+.env
+.env.*

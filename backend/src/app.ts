@@ -19,7 +19,6 @@ import { cotizacionesRouter } from "./modules/cotizaciones/cotizaciones.routes.j
 import { ordenesRouter } from "./modules/ordenes/ordenes.routes.js";
 import { usoRouter } from "./modules/uso/uso.routes.js";
 import { preventivosRouter } from "./modules/preventivos/preventivos.routes.js";
-import { alertasCorreoRouter } from "./modules/preventivos/alertas-correo.js";
 import { miRouter } from "./modules/mi/mi.routes.js";
 import { reportesRouter } from "./modules/reportes/reportes.routes.js";
 import { requireAuth, requireRol } from "./middleware/auth.js";
@@ -154,12 +153,6 @@ app.use(
 app.use("/api/ordenes", requireAuth, ordenesRouter);
 app.use("/api/uso", requireAuth, usoRouter);
 app.use("/api/preventivos", requireAuth, preventivosRouter);
-app.use(
-  "/api/alertas-correo",
-  requireAuth,
-  requireRol("ADMINISTRADOR"),
-  alertasCorreoRouter,
-);
 app.use(
   "/api/reportes",
   requireAuth,

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
-import { Eye, Loader2, Pencil, Plus, Power, Bell, CheckCircle } from "lucide-react";
+import { Eye, Loader2, Mail, Pencil, Plus, Power, Bell, CheckCircle } from "lucide-react";
 import { PageHeader } from "@/components/layout/page-header";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -27,7 +27,7 @@ import {
   useAlertasPreventivas,
   useCrearPreventivo,
   useDesactivarPreventivo,
-  useForzarEnvioAlertas,
+  useEnviarAlertaPreventivo,
   useMaquinasOpciones,
   usePreventivoDetalle,
   usePreventivos,
@@ -56,6 +56,83 @@ const ESTADOS: Array<{ value: EstadoPreventivo; label: string }> = [
   { value: "PROXIMO", label: "Próximo" },
   { value: "VENCIDO", label: "Vencido" },
 ];
+
+function alertaYaEnviada(preventivo: Preventivo): boolean {
+  const { estado } = preventivo.estado_mantenimiento;
+  if (estado === "AL_DIA") return false;
+  return Boolean(preventivo.alertas_cliente?.[estado]);
+}
+
+function puedeEnviarAlerta(preventivo: Preventivo): boolean {
+  return (
+    preventivo.activo &&
+    preventivo.estado_mantenimiento.estado !== "AL_DIA" &&
+    Boolean(preventivo.alertas_cliente?.disponible) &&
+    !alertaYaEnviada(preventivo)
+  );
+}
+
+function motivoEnvio(preventivo: Preventivo): string {
+  if (!preventivo.activo) return "La programación está inactiva";
+
+  const { estado } = preventivo.estado_mantenimiento;
+  if (estado === "AL_DIA") return "El mantenimiento está al día";
+
+  const alertas = preventivo.alertas_cliente;
+
+  if (alertas?.motivo === "MAQUINA_PROPIA") {
+    return "La máquina es propia de DYD y no tiene cliente";
+  }
+  if (alertas?.motivo === "SIN_CLIENTE") return "La máquina no tiene cliente asociado";
+  if (alertas?.motivo === "CLIENTE_INACTIVO") return "El cliente está inactivo";
+  if (alertas?.motivo === "SIN_CORREO") return "El cliente no tiene correo registrado";
+
+  if (estado === "VENCIDO" && alertas?.VENCIDO) {
+    return `Aviso urgente enviado el ${formatFechaHora(alertas.VENCIDO)}`;
+  }
+  if (estado === "PROXIMO" && alertas?.PROXIMO) {
+    return `Recordatorio enviado el ${formatFechaHora(alertas.PROXIMO)}`;
+  }
+
+  return "";
+}
+
+function BotonEnviarAlerta({
+  preventivo,
+  enviando,
+  onEnviar,
+}: {
+  preventivo: Preventivo;
+  enviando: boolean;
+  onEnviar: (preventivo: Preventivo) => void;
+}) {
+  const { estado } = preventivo.estado_mantenimiento;
+  const yaEnviada = alertaYaEnviada(preventivo);
+
+  return (
+    <Button
+      type="button"
+      variant={estado === "VENCIDO" ? "danger" : "outline"}
+      size="sm"
+      onClick={() => onEnviar(preventivo)}
+      disabled={!puedeEnviarAlerta(preventivo) || enviando}
+      title={motivoEnvio(preventivo) || undefined}
+    >
+      {enviando ? (
+        <Loader2 className="h-4 w-4 animate-spin" />
+      ) : yaEnviada ? (
+        <CheckCircle className="h-4 w-4" />
+      ) : (
+        <Mail className="h-4 w-4" />
+      )}
+      {yaEnviada
+        ? "Enviado"
+        : estado === "VENCIDO"
+          ? "Enviar urgente"
+          : "Enviar recordatorio"}
+    </Button>
+  );
+}
 
 /**
  * Normaliza el valor de un input numérico.
@@ -452,7 +529,7 @@ export function PreventivosPage() {
 
   const detalle = usePreventivoDetalle(detalleId);
   const desactivar = useDesactivarPreventivo();
-  const forzarAlertas = useForzarEnvioAlertas();
+  const enviarAlerta = useEnviarAlertaPreventivo();
 
   const todos = consulta.data?.preventivos ?? [];
   const totalLocal = todos.length;
@@ -492,6 +569,26 @@ export function PreventivosPage() {
     value: maquina.id_maquina,
     label: maquina.nombre,
   }));
+
+  const enviarAlertaCliente = async (preventivo: Preventivo) => {
+    try {
+      const resultado = await enviarAlerta.mutateAsync(preventivo.id_programacion);
+      toast({
+        title:
+          resultado.nivel === "VENCIDO"
+            ? "Aviso urgente enviado"
+            : "Recordatorio enviado",
+        description: `Correo enviado a ${resultado.cliente}.`,
+        variant: "success",
+      });
+    } catch (error) {
+      toast({
+        title: "No se pudo enviar la alerta",
+        description: mensajeDeError(error),
+        variant: "error",
+      });
+    }
+  };
 
   const columnas: Column<Preventivo>[] = [
     {
@@ -587,6 +684,42 @@ export function PreventivosPage() {
             type="button"
             variant="ghost"
             size="sm"
+            onClick={() => void enviarAlertaCliente(preventivo)}
+            disabled={
+              !puedeEnviarAlerta(preventivo) ||
+              (enviarAlerta.isPending &&
+                enviarAlerta.variables === preventivo.id_programacion)
+            }
+            title={motivoEnvio(preventivo) || undefined}
+            aria-label={
+              alertaYaEnviada(preventivo)
+                ? "Alerta ya enviada"
+                : preventivo.estado_mantenimiento.estado === "VENCIDO"
+                  ? "Enviar aviso urgente"
+                  : "Enviar recordatorio"
+            }
+          >
+            {enviarAlerta.isPending &&
+            enviarAlerta.variables === preventivo.id_programacion ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : alertaYaEnviada(preventivo) ? (
+              <CheckCircle className="h-4 w-4 text-emerald-500" />
+            ) : (
+              <Mail
+                className={`h-4 w-4 ${
+                  preventivo.estado_mantenimiento.estado === "VENCIDO"
+                    ? "text-rose-500"
+                    : preventivo.estado_mantenimiento.estado === "PROXIMO"
+                      ? "text-amber-500"
+                      : "text-slate-300"
+                }`}
+              />
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
             onClick={() => setDetalleId(preventivo.id_programacion)}
             aria-label="Ver programación"
           >
@@ -661,17 +794,13 @@ export function PreventivosPage() {
         <div className="flex items-center justify-between p-5">
           <div className="flex items-center gap-3">
             <Bell className="h-5 w-5 text-amber-600" />
-            <h3 className="text-base font-semibold text-slate-900">Alertas de mantenimiento</h3>
+            <div>
+              <h3 className="text-base font-semibold text-slate-900">Alertas de mantenimiento</h3>
+              <p className="text-xs text-slate-500">
+                Enviá el recordatorio o el aviso urgente al cliente de cada preventivo.
+              </p>
+            </div>
           </div>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => forzarAlertas.mutate()}
-            disabled={forzarAlertas.isPending}
-          >
-            {forzarAlertas.isPending && <Loader2 className="h-4 w-4 animate-spin mr-1" />}
-            Forzar envío de alertas
-          </Button>
         </div>
         <div className="border-t border-slate-100">
           {alertas.isLoading ? (
@@ -713,6 +842,14 @@ export function PreventivosPage() {
                     <div className="text-xs text-slate-500 whitespace-nowrap">
                       Horas: {formatCantidad(preventivo.maquina.horas_uso)}
                     </div>
+                    <BotonEnviarAlerta
+                      preventivo={preventivo}
+                      enviando={
+                        enviarAlerta.isPending &&
+                        enviarAlerta.variables === preventivo.id_programacion
+                      }
+                      onEnviar={(p) => void enviarAlertaCliente(p)}
+                    />
                   </div>
                 </div>
               ))}

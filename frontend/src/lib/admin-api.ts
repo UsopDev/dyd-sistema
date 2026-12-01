@@ -548,8 +548,15 @@ export const preventivosApi = {
   alertas: (idMaquina?: string) =>
     get<{ preventivos: Preventivo[]; total: number }>("/preventivos/alertas", { id_maquina: idMaquina }),
 
-  forzarEnvioAlertas: () =>
-    post<{ enviadas: number; omitidas: number; errores: string[] }>("/alertas-correo/enviar", {}),
+  enviarAlerta: async (id: string) =>
+    (
+      await staffApi.post<{
+        enviada: boolean;
+        nivel: "PROXIMO" | "VENCIDO";
+        cliente: string;
+        enviada_en: string;
+      }>(`/preventivos/${id}/enviar-alerta`, {}, { timeout: 60_000 })
+    ).data,
 };
 
 // ==================== USO ====================

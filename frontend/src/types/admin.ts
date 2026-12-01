@@ -415,6 +415,21 @@ export interface EstadoMantenimiento {
   horas_restantes: number | null;
 }
 
+export type MotivoAlertaCliente =
+  | "INACTIVO"
+  | "AL_DIA"
+  | "MAQUINA_PROPIA"
+  | "SIN_CLIENTE"
+  | "CLIENTE_INACTIVO"
+  | "SIN_CORREO";
+
+export interface AlertasClientePreventivo {
+  PROXIMO: string | null;
+  VENCIDO: string | null;
+  disponible: boolean;
+  motivo: MotivoAlertaCliente | null;
+}
+
 export interface Preventivo {
   id_programacion: string;
   id_maquina: string;
@@ -433,6 +448,7 @@ export interface Preventivo {
     horas_uso: string;
   };
   estado_mantenimiento: EstadoMantenimiento;
+  alertas_cliente: AlertasClientePreventivo;
 }
 
 export interface PreventivoPayload {

@@ -80,6 +80,20 @@ enum RolUsuario {
   @@map("rol_usuario")
 }
 
+enum DestinatarioAlerta {
+  INTERNO
+  CLIENTE
+
+  @@map("destinatario_alerta")
+}
+
+enum NivelAlerta {
+  PROXIMO
+  VENCIDO
+
+  @@map("nivel_alerta")
+}
+
 model Usuario {
   id_usuario     String     @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   nombres        String     @db.VarChar(80)
@@ -169,14 +183,16 @@ model ProgramacionPreventiva {
 }
 
 model AlertaPreventiva {
-  id_alerta       String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
-  id_programacion String   @db.Uuid
-  proximo_mant    DateTime @db.Date
-  enviada_en      DateTime @default(now())
+  id_alerta       String             @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  id_programacion String             @db.Uuid
+  proximo_mant    DateTime           @db.Date
+  destinatario    DestinatarioAlerta @default(INTERNO)
+  nivel           NivelAlerta        @default(PROXIMO)
+  enviada_en      DateTime           @default(now())
 
   programacion ProgramacionPreventiva @relation(fields: [id_programacion], references: [id_programacion])
 
-  @@unique([id_programacion, proximo_mant])
+  @@unique([id_programacion, proximo_mant, destinatario, nivel], map: "alertas_preventivas_ciclo_destinatario_nivel_key")
   @@map("alertas_preventivas")
 }
 

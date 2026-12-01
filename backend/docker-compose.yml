@@ -21,6 +21,17 @@ services:
     build: .
     env_file:
       - .env.docker
+    # Las credenciales de correo se toman del .env del host (no se versionan).
+    # Si no están definidas, quedan vacías y las alertas por correo se apagan.
+    # El relay (MAIL_RELAY_*) tiene prioridad sobre SMTP si está configurado.
+    environment:
+      SMTP_HOST: ${SMTP_HOST:-}
+      SMTP_PORT: ${SMTP_PORT:-587}
+      SMTP_USER: ${SMTP_USER:-}
+      SMTP_PASS: ${SMTP_PASS:-}
+      SMTP_FROM: ${SMTP_FROM:-}
+      MAIL_RELAY_URL: ${MAIL_RELAY_URL:-}
+      MAIL_RELAY_SECRET: ${MAIL_RELAY_SECRET:-}
     ports:
       - "3000:3000"
     command: ["./command.sh"]

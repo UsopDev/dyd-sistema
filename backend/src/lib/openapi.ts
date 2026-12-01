@@ -231,7 +231,6 @@ export const openApiSpec: OpenAPIV3.Document = {
     { name: "Uso", description: "Registro de horas de uso de máquinas" },
     { name: "Preventivos", description: "Programaciones de mantenimiento preventivo" },
     { name: "Reportes", description: "Reportes y dashboards (solo ADMIN)" },
-    { name: "Alertas", description: "Envío de alertas por correo" },
   ],
   paths: {
     "/api/health": makePath("Health check", ["Auth"]),
@@ -325,10 +324,25 @@ export const openApiSpec: OpenAPIV3.Document = {
       delete: { tags: ["Uso"], summary: "Eliminar registro de uso (autor o ADMIN, decrementa horas_uso máquina)", responses: { "204": { description: "Registro eliminado" }, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden, "404": commonResponses.NotFound } },
     },
     "/api/preventivos": {
-      get: { tags: ["Preventivos"], summary: "Listar programaciones preventivas (con estado calculado)", responses: { "200": { description: "Lista con estado_mantenimiento" }, "401": commonResponses.Unauthorized } },
+      get: { tags: ["Preventivos"], summary: "Listar programaciones preventivas (con estado calculado y alertas al cliente)", responses: { "200": { description: "Lista con estado_mantenimiento y alertas_cliente" }, "401": commonResponses.Unauthorized } },
       post: { tags: ["Preventivos"], summary: "Crear programación preventiva (ADMIN)", responses: { "201": { description: "Programación creada" }, "400": commonResponses.BadRequest, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden } },
     },
     "/api/preventivos/alertas": { get: { tags: ["Preventivos"], summary: "Obtener alertas de mantenimientos próximos/vencidos", responses: { "200": { description: "Lista de alertas ordenadas por prioridad" }, "401": commonResponses.Unauthorized } } },
+    "/api/preventivos/{id}/enviar-alerta": {
+      post: {
+        tags: ["Preventivos"],
+        summary: "Enviar recordatorio (PROXIMO) o aviso urgente (VENCIDO) al cliente (ADMIN)",
+        responses: {
+          "200": { description: "Correo enviado al cliente" },
+          "401": commonResponses.Unauthorized,
+          "403": commonResponses.Forbidden,
+          "404": commonResponses.NotFound,
+          "409": commonResponses.Conflict,
+          "502": { description: "No se pudo enviar el correo" },
+          "503": { description: "Correo no configurado (relay de Vercel o SMTP)" },
+        },
+      },
+    },
     "/api/preventivos/{id}": {
       get: { tags: ["Preventivos"], summary: "Obtener programación por ID", responses: { "200": { description: "Programación con estado" }, "401": commonResponses.Unauthorized, "404": commonResponses.NotFound } },
       patch: { tags: ["Preventivos"], summary: "Actualizar programación (ADMIN)", responses: { "200": { description: "Programación actualizada" }, "400": commonResponses.BadRequest, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden, "404": commonResponses.NotFound } },
@@ -348,6 +362,5 @@ export const openApiSpec: OpenAPIV3.Document = {
     "/api/reportes/tecnicos-rendimiento": { get: { tags: ["Reportes"], summary: "Rendimiento de técnicos (órdenes, tiempo, monto)", responses: { "200": { description: "Datos del reporte" }, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden } } },
     "/api/reportes/resumen": { get: { tags: ["Reportes"], summary: "Resumen general para dashboard", responses: { "200": { description: "Datos del dashboard" }, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden } } },
     "/api/reportes/exportar/{tipo}": { get: { tags: ["Reportes"], summary: "Exportar reporte a CSV o JSON", responses: { "200": { description: "Archivo CSV o JSON" }, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden, "404": commonResponses.NotFound } } },
-    "/api/alertas-correo/enviar": { post: { tags: ["Alertas"], summary: "Enviar alertas preventivas manualmente (ADMIN)", responses: { "200": { description: "Resultado del envío" }, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden, "503": { description: "Correo no configurado" } } } },
   },
 };

@@ -1,16 +1,14 @@
-import { Router } from "express";
-import { z } from "zod";
 import { prisma } from "../../lib/prisma.js";
-import { validar } from "../../lib/validar.js";
 import { aFecha, hoyLocal } from "../../lib/fechas.js";
-import { correoConfigurado, enviarCorreo } from "../../lib/correo.js";
+import { correoConfigurado, enviarCorreo, faltantesCorreo } from "../../lib/correo.js";
 import { cargar } from "./preventivos.routes.js";
 
-export const alertasCorreoRouter = Router();
-
-const enviarSchema = z.object({ forzar: z.enum(["true", "false"]).optional() });
-
-export async function enviarAlertasPreventivas(forzar = false) {
+/**
+ * Revisa los preventivos activos próximos o vencidos y manda una única alerta
+ * interna por ciclo. Las alertas a clientes se envían a mano, desde el botón
+ * de cada preventivo.
+ */
+export async function enviarAlertasPreventivas() {
   const hoy = aFecha(hoyLocal());
   const todas = await cargar({ activo: true });
   const pendientes = todas.filter((p) => p.estado_mantenimiento.estado !== "AL_DIA");
@@ -22,15 +20,33 @@ export async function enviarAlertasPreventivas(forzar = false) {
 
   for (const p of pendientes) {
     const clave = p.proximo_mant ?? p.fecha_ultimo_mant ?? hoy;
+    const est = p.estado_mantenimiento;
 
-    if (forzar) {
-      await prisma.alertaPreventiva.deleteMany({ where: { id_programacion: p.id_programacion } });
+    // Una sola alerta interna por ciclo, aunque el estado pase de PROXIMO a VENCIDO.
+    const yaEnviada = await prisma.alertaPreventiva.findFirst({
+      where: {
+        id_programacion: p.id_programacion,
+        proximo_mant: clave,
+        destinatario: "INTERNO",
+      },
+      select: { id_alerta: true },
+    });
+
+    if (yaEnviada) {
+      resultado.ya_enviadas++;
+      continue;
     }
 
-    let alerta;
+    let alerta: { id_alerta: string };
+
     try {
       alerta = await prisma.alertaPreventiva.create({
-        data: { id_programacion: p.id_programacion, proximo_mant: clave },
+        data: {
+          id_programacion: p.id_programacion,
+          proximo_mant: clave,
+          destinatario: "INTERNO",
+          nivel: est.estado === "VENCIDO" ? "VENCIDO" : "PROXIMO",
+        },
       });
     } catch (e) {
       if ((e as { code?: string }).code === "P2002") {
@@ -40,7 +56,6 @@ export async function enviarAlertasPreventivas(forzar = false) {
       throw e;
     }
 
-    const est = p.estado_mantenimiento;
     const lineas = [
       `Mantenimiento preventivo ${est.estado === "VENCIDO" ? "VENCIDO" : "próximo"}`,
       "",
@@ -70,21 +85,11 @@ export async function enviarAlertasPreventivas(forzar = false) {
   return resultado;
 }
 
-alertasCorreoRouter.post("/enviar", async (req, res) => {
-  const filtros = validar(enviarSchema, req.query, res);
-  if (!filtros) return;
-
-  if (!correoConfigurado) {
-    res.status(503).json({ error: "El correo no está configurado en el servidor (revisa el .env)" });
-    return;
-  }
-
-  res.json(await enviarAlertasPreventivas(filtros.forzar === "true"));
-});
-
 export function iniciarRevisionAutomatica() {
   if (!correoConfigurado) {
-    console.warn("Alertas por correo desactivadas: faltan variables SMTP en el .env");
+    console.warn(
+      `Alertas por correo desactivadas: faltan ${faltantesCorreo.join(", ")}. Configurá el relay (MAIL_RELAY_*) o SMTP y reiniciá el backend.`,
+    );
     return;
   }
 

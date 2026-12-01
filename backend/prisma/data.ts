@@ -382,6 +382,8 @@ interface PlanAlerta {
   id_alerta: string;
   id_programacion: string;
   proximo_mant: Date;
+  destinatario: "INTERNO";
+  nivel: "PROXIMO" | "VENCIDO";
   enviada_en: Date;
 }
 
@@ -1663,6 +1665,8 @@ function crearAlertas(programaciones: PlanProgramacion[]): PlanAlerta[] {
       id_alerta: uuid("alerta", programacion.id_programacion),
       id_programacion: programacion.id_programacion,
       proximo_mant: programacion.proximo_mant,
+      destinatario: "INTERNO",
+      nivel: programacion.proximo_mant.getTime() <= HOY.getTime() ? "VENCIDO" : "PROXIMO",
       enviada_en: minFecha(timestampLima(aviso, 8, 0), AHORA),
     });
   }
@@ -2005,12 +2009,12 @@ async function ejecutarSanidad(
   );
 
   agregar(
-    "Alertas duplicadas por programación y fecha",
+    "Alertas duplicadas por programación, fecha, destinatario y nivel",
     await contar(`
       SELECT count(*)::int AS n FROM (
-        SELECT id_programacion, proximo_mant
+        SELECT id_programacion, proximo_mant, destinatario, nivel
         FROM alertas_preventivas
-        GROUP BY id_programacion, proximo_mant
+        GROUP BY id_programacion, proximo_mant, destinatario, nivel
         HAVING count(*) > 1
       ) x
     `),

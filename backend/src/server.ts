@@ -1,3 +1,6 @@
+// Carga el .env antes que cualquier otro módulo. `tsx watch` no relee el .env
+// al reiniciar por cambios de código, así que esto también cubre ese caso.
+import "dotenv/config";
 import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { iniciarRevisionAutomatica } from "./modules/preventivos/alertas-correo.js";
