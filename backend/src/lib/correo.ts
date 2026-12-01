@@ -61,6 +61,7 @@ interface CorreoRelay {
   bcc?: string[];
   subject: string;
   text: string;
+  html?: string;
 }
 
 async function enviarPorRelay(correo: CorreoRelay) {
@@ -115,13 +116,15 @@ export async function enviarCorreo(para: string[], asunto: string, texto: string
 }
 
 // Correo directo a un cliente: va en "to", no en copia oculta.
+// Acepta opcionalmente HTML para versiones enriquecidas.
 export async function enviarCorreoCliente(
   destinatario: string,
   asunto: string,
   texto: string,
+  html?: string,
 ) {
   if (usaRelay) {
-    await enviarPorRelay({ to: [destinatario], subject: asunto, text: texto });
+    await enviarPorRelay({ to: [destinatario], subject: asunto, text: texto, html });
     return;
   }
 
@@ -132,5 +135,6 @@ export async function enviarCorreoCliente(
     to: destinatario,
     subject: asunto,
     text: texto,
+    html,
   });
 }

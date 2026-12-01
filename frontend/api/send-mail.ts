@@ -17,6 +17,7 @@ export const config = {
 const MAX_DESTINATARIOS = 50;
 const MAX_ASUNTO = 200;
 const MAX_TEXTO = 20_000;
+const MAX_HTML = 100_000;
 
 const smtpHost = process.env.SMTP_HOST?.trim() ?? "";
 const smtpUser = process.env.SMTP_USER?.trim() ?? "";
@@ -119,7 +120,7 @@ export async function POST(request: Request) {
     return json(400, { ok: false, error: "El cuerpo debe ser un objeto JSON" });
   }
 
-  const { to, bcc, subject, text } = cuerpo as Record<string, unknown>;
+  const { to, bcc, subject, text, html } = cuerpo as Record<string, unknown>;
 
   const destino = normalizarCorreos(to, "to");
   if (!destino.ok) return json(400, { ok: false, error: destino.error });
@@ -144,6 +145,7 @@ export async function POST(request: Request) {
   }
 
   const contenido = text.slice(0, MAX_TEXTO);
+  const contenidoHtml = typeof html === "string" ? html.slice(0, MAX_HTML) : undefined;
 
   // Si el backend no manda "to" (alertas internas), el correo va a la cuenta
   // remitente y los destinatarios reales quedan en copia oculta.
@@ -156,6 +158,7 @@ export async function POST(request: Request) {
       bcc: copiaOculta.correos.length ? copiaOculta.correos : undefined,
       subject: asunto,
       text: contenido,
+      html: contenidoHtml,
     });
 
     return json(200, { ok: true, messageId: info.messageId });

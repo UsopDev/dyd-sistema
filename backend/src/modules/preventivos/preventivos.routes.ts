@@ -463,7 +463,7 @@ preventivosRouter.post("/:id/enviar-alerta", soloAdmin, async (req, res) => {
     throw e;
   }
 
-  const { asunto, texto } = armarCorreoCliente({
+  const { asunto, texto, html } = armarCorreoCliente({
     nivel,
     razon_social: cliente.razon_social,
     contacto: cliente.contacto,
@@ -476,7 +476,7 @@ preventivosRouter.post("/:id/enviar-alerta", soloAdmin, async (req, res) => {
   });
 
   try {
-    await enviarCorreoCliente(email, asunto, texto);
+    await enviarCorreoCliente(email, asunto, texto, html);
   } catch (err) {
     // Si el correo falla, se libera el registro para que se pueda reintentar.
     await prisma.alertaPreventiva.delete({ where: { id_alerta: alerta.id_alerta } });
