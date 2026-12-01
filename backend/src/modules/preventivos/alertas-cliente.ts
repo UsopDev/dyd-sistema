@@ -45,9 +45,8 @@ function escapeHtml(str: string): string {
     .replace(/&/g, "&")
     .replace(/</g, "<")
     .replace(/>/g, ">")
-    .replace(/"/g, """)
+    .replace(/"/g, '"')
     .replace(/'/g, "&#039;");
-}
 
 function buildHtml(datos: DatosCorreoCliente): string {
   const destinatario = escapeHtml(datos.contacto?.trim() || datos.razon_social);
