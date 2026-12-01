@@ -40,13 +40,20 @@ const COLORES = {
   successSoft: "#f0fdf4",
 };
 
+const ENT_AMP = `&`;
+const ENT_LT = `<`;
+const ENT_GT = `>`;
+const ENT_QUOTE = `"`;
+const ENT_APOS = `'`;
+
 function escapeHtml(str: string): string {
   return str
-    .replace(/&/g, "&")
-    .replace(/</g, "<")
-    .replace(/>/g, ">")
-    .replace(/"/g, '"')
-    .replace(/'/g, "&#039;");
+    .replace(/&/g, ENT_AMP)
+    .replace(/</g, ENT_LT)
+    .replace(/>/g, ENT_GT)
+    .replace(/"/g, ENT_QUOTE)
+    .replace(/'/g, ENT_APOS);
+}
 
 function buildHtml(datos: DatosCorreoCliente): string {
   const destinatario = escapeHtml(datos.contacto?.trim() || datos.razon_social);
