@@ -45,6 +45,12 @@ export interface ResumenUsuario {
   apellidos: string;
 }
 
+export interface ResumenProveedor {
+  id_proveedor: string;
+  razon_social: string;
+  activo: boolean;
+}
+
 export interface ResumenSolicitud {
   id_solicitud: string;
   codigo: string | null;
@@ -138,6 +144,46 @@ export interface ListaMaquinas extends Paginado {
   maquinas: Maquina[];
 }
 
+// ==================== PROVEEDORES ====================
+
+export interface MaterialDeProveedor {
+  id_material: string;
+  codigo: string | null;
+  nombre: string;
+  unidad: string;
+  stock_actual: string;
+  activo: boolean;
+}
+
+export interface Proveedor {
+  id_proveedor: string;
+  razon_social: string;
+  ruc: string | null;
+  contacto: string | null;
+  telefono: string | null;
+  email: string | null;
+  direccion: string | null;
+  activo: boolean;
+  creado_en: string;
+  actualizado_en: string;
+  _count?: { materiales: number };
+  materiales?: MaterialDeProveedor[];
+}
+
+export interface ProveedorPayload {
+  razon_social: string;
+  ruc?: string | null;
+  contacto?: string | null;
+  telefono?: string | null;
+  email?: string | null;
+  direccion?: string | null;
+  activo?: boolean;
+}
+
+export interface ListaProveedores extends Paginado {
+  proveedores: Proveedor[];
+}
+
 // ==================== MATERIALES ====================
 
 export interface Material {
@@ -148,6 +194,8 @@ export interface Material {
   stock_actual: string;
   stock_minimo: string;
   precio_unitario: string | null;
+  id_proveedor: string | null;
+  proveedor: ResumenProveedor | null;
   activo: boolean;
   creado_en: string;
   actualizado_en: string;
@@ -159,6 +207,7 @@ export interface MaterialPayload {
   unidad: string;
   stock_minimo?: number;
   precio_unitario?: number | null;
+  id_proveedor?: string | null;
   activo?: boolean;
 }
 

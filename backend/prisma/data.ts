@@ -217,6 +217,19 @@ interface PlanCliente {
   actualizado_en: Date;
 }
 
+interface PlanProveedor {
+  id_proveedor: string;
+  razon_social: string;
+  ruc: string;
+  contacto: string;
+  telefono: string;
+  email: string;
+  direccion: string;
+  activo: boolean;
+  creado_en: Date;
+  actualizado_en: Date;
+}
+
 interface PlanMaterial {
   id_material: string;
   codigo: string;
@@ -225,6 +238,7 @@ interface PlanMaterial {
   stock_actual: string;
   stock_minimo: string;
   precio_unitario: string;
+  id_proveedor: string | null;
   activo: boolean;
   creado_en: Date;
   actualizado_en: Date;
@@ -390,6 +404,13 @@ interface PlanAlerta {
 // ---------------------------------------------------------------------------
 // Catálogos
 // ---------------------------------------------------------------------------
+
+const PROVEEDORES_BASE: Array<[string, string, string, string]> = [
+  ["Suministros Industriales del Perú S.A.C.", "20512345678", "María López", "ventas@suministrosindustrial.pe"],
+  ["Repuestos y Lubricantes Andinos E.I.R.L.", "20487654321", "Carlos Quispe", "contacto@repuestosandinos.pe"],
+  ["Filtros y Rodamientos Lima S.A.", "20601234567", "Ana Torres", "ventas@filtroslima.pe"],
+  ["Distribuidora Técnica del Sur S.R.L.", "20399887766", "Jorge Ramírez", "compras@dtsur.pe"],
+];
 
 const MATERIALES_BASE: Array<[string, string, number, number]> = [
   ["Filtro de aceite Atlas Copco", "unidad", 8500, 120],
@@ -785,12 +806,32 @@ function crearClientes(): PlanCliente[] {
   });
 }
 
-function crearMateriales(): PlanMaterial[] {
+function crearProveedores(): PlanProveedor[] {
+  return PROVEEDORES_BASE.map(([razonSocial, ruc, contacto, email], i) => {
+    const creado = timestampLima(sumarMeses(HOY, -(30 - i)), 9, 30);
+
+    return {
+      id_proveedor: uuid("proveedor", String(i + 1)),
+      razon_social: razonSocial,
+      ruc,
+      contacto,
+      telefono: `+51 9${String(87654321 + i * 111111).slice(0, 8)}`,
+      email,
+      direccion: `Av. Industrial ${120 + i * 15}, Lima`,
+      activo: i < 3,
+      creado_en: creado,
+      actualizado_en: creado,
+    };
+  });
+}
+
+function crearMateriales(proveedores: PlanProveedor[]): PlanMaterial[] {
   const codigos = crearCodigosMaterial(MATERIALES_BASE.length);
 
   return MATERIALES_BASE.map(([nombre, unidad, precio, stockBase], i) => {
     const creado = timestampLima(sumarMeses(HOY, -(36 - (i % 10))), 10, 0);
     const stockInicial = i >= 70 && i <= 72 ? 0 : stockBase;
+    const proveedor = i % 5 === 4 ? null : proveedores[i % proveedores.length]!;
 
     return {
       id_material: uuid("material", String(i + 1)),
@@ -800,6 +841,7 @@ function crearMateriales(): PlanMaterial[] {
       stock_actual: "0.00",
       stock_minimo: "0.00",
       precio_unitario: dinero(precio),
+      id_proveedor: proveedor?.id_proveedor ?? null,
       activo: i < 74,
       creado_en: creado,
       actualizado_en: creado,
@@ -1790,6 +1832,7 @@ async function limpiar(tx: Prisma.TransactionClient): Promise<void> {
   await tx.programacionPreventiva.deleteMany();
   await tx.maquina.deleteMany();
   await tx.material.deleteMany();
+  await tx.proveedor.deleteMany();
   await tx.cliente.deleteMany();
   await tx.usuario.deleteMany();
 }
@@ -2239,7 +2282,8 @@ async function main(): Promise<void> {
 
   const usuarios = await crearUsuarios();
   const clientes = crearClientes();
-  const materiales = crearMateriales();
+  const proveedores = crearProveedores();
+  const materiales = crearMateriales(proveedores);
   const maquinas = crearMaquinas(clientes);
   const registros = crearRegistrosUso(maquinas, usuarios);
   const programaciones = crearProgramaciones(maquinas);
@@ -2269,6 +2313,7 @@ async function main(): Promise<void> {
 
       await tx.usuario.createMany({ data: usuarios });
       await tx.cliente.createMany({ data: clientes });
+      await tx.proveedor.createMany({ data: proveedores });
       await tx.material.createMany({
         data: materiales.map((material) => ({
           id_material: material.id_material,
@@ -2278,6 +2323,7 @@ async function main(): Promise<void> {
           stock_actual: material.stock_actual,
           stock_minimo: material.stock_minimo,
           precio_unitario: material.precio_unitario,
+          id_proveedor: material.id_proveedor,
           activo: material.activo,
           creado_en: material.creado_en,
           actualizado_en: material.actualizado_en,

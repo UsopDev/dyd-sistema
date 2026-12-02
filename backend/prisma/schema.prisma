@@ -333,6 +333,23 @@ model Adjunto {
   @@map("adjuntos")
 }
 
+model Proveedor {
+  id_proveedor   String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  razon_social   String   @db.VarChar(150)
+  ruc            String?  @unique @db.VarChar(15)
+  contacto       String?  @db.VarChar(100)
+  telefono       String?  @db.VarChar(20)
+  email          String?  @db.VarChar(120)
+  direccion      String?  @db.VarChar(200)
+  activo         Boolean  @default(true)
+  creado_en      DateTime @default(now())
+  actualizado_en DateTime @default(now()) @updatedAt
+
+  materiales Material[]
+
+  @@map("proveedores")
+}
+
 model Material {
   id_material     String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   codigo          String?  @unique @db.VarChar(30)
@@ -341,14 +358,17 @@ model Material {
   stock_actual    Decimal  @default(0) @db.Decimal(10, 2)
   stock_minimo    Decimal  @default(0) @db.Decimal(10, 2)
   precio_unitario Decimal? @db.Decimal(10, 2)
+  id_proveedor    String?  @db.Uuid
   activo          Boolean  @default(true)
   creado_en       DateTime @default(now())
   actualizado_en  DateTime @default(now()) @updatedAt
 
+  proveedor           Proveedor?           @relation(fields: [id_proveedor], references: [id_proveedor], onDelete: SetNull)
   detalles_cotizacion CotizacionDetalle[]
   orden_materiales    OrdenMaterial[]
   movimientos         MovimientoInventario[]
 
+  @@index([id_proveedor])
   @@map("materiales")
 }
 

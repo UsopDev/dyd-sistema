@@ -13,6 +13,7 @@ import { usuariosRouter } from "./modules/usuarios/usuarios.routes.js";
 import { clientesRouter } from "./modules/clientes/clientes.routes.js";
 import { maquinasRouter } from "./modules/maquinas/maquinas.routes.js";
 import { materialesRouter } from "./modules/materiales/materiales.routes.js";
+import { proveedoresRouter } from "./modules/proveedores/proveedores.routes.js";
 import { solicitudesRouter } from "./modules/solicitudes/solicitudes.routes.js";
 import { diagnosticosRouter } from "./modules/diagnosticos/diagnosticos.routes.js";
 import { cotizacionesRouter } from "./modules/cotizaciones/cotizaciones.routes.js";
@@ -142,6 +143,12 @@ app.use(
 app.use("/api/clientes", requireAuth, clientesRouter);
 app.use("/api/maquinas", requireAuth, maquinasRouter);
 app.use("/api/materiales", requireAuth, materialesRouter);
+app.use(
+  "/api/proveedores",
+  requireAuth,
+  requireRol("ADMINISTRADOR"),
+  proveedoresRouter,
+);
 app.use("/api/solicitudes", requireAuth, solicitudesRouter);
 app.use("/api/diagnosticos", requireAuth, diagnosticosRouter);
 app.use(

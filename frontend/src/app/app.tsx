@@ -15,6 +15,7 @@ import { MaquinasPage } from "@/features/admin/maquinas-page";
 import { MaterialesPage } from "@/features/admin/materiales-page";
 import { OrdenesPage } from "@/features/admin/ordenes-page";
 import { PreventivosPage } from "@/features/admin/preventivos-page";
+import { ProveedoresPage } from "@/features/admin/proveedores-page";
 import { ReportesPage } from "@/features/admin/reportes-page";
 import { SolicitudesPage } from "@/features/admin/solicitudes-page";
 import { UsuariosPage } from "@/features/admin/usuarios-page";
@@ -44,6 +45,7 @@ export function App() {
           <Route path="/admin/clientes" element={<ClientesPage />} />
           <Route path="/admin/maquinas" element={<MaquinasPage />} />
           <Route path="/admin/materiales" element={<MaterialesPage />} />
+          <Route path="/admin/proveedores" element={<ProveedoresPage />} />
           <Route path="/admin/preventivos" element={<PreventivosPage />} />
           <Route path="/admin/usuarios" element={<UsuariosPage />} />
           <Route path="/admin/reportes" element={<ReportesPage />} />

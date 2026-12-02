@@ -23,7 +23,33 @@ const crearSchema = z.object({
   unidad: z.string().trim().min(1).max(20),
   stock_minimo: z.number().min(0).max(MAXIMO).optional(),
   precio_unitario: z.number().min(0).max(MAXIMO).nullable().optional(),
+  id_proveedor: z.uuid().nullable().optional(),
 });
+
+const proveedorSelect = {
+  id_proveedor: true,
+  razon_social: true,
+  activo: true,
+} as const;
+
+async function validarProveedor(
+  idProveedor: string | null | undefined,
+  idActual?: string | null,
+): Promise<string | null> {
+  if (!idProveedor) return null;
+
+  const proveedor = await prisma.proveedor.findUnique({
+    where: { id_proveedor: idProveedor },
+    select: { id_proveedor: true, activo: true },
+  });
+
+  if (!proveedor) return "Proveedor no encontrado";
+  if (!proveedor.activo && idProveedor !== idActual) {
+    return "El proveedor está desactivado";
+  }
+
+  return null;
+}
 
 const actualizarSchema = crearSchema
   .partial()
@@ -90,6 +116,7 @@ materialesRouter.get("/", async (req, res) => {
   const [materiales, total] = await Promise.all([
     prisma.material.findMany({
       where,
+      include: { proveedor: { select: proveedorSelect } },
       orderBy: { nombre: "asc" },
       skip: (filtros.pagina - 1) * filtros.limite,
       take: filtros.limite,
@@ -131,6 +158,12 @@ materialesRouter.post("/", soloAdmin, async (req, res) => {
   const datos = validar(crearSchema, req.body, res);
   if (!datos) return;
 
+  const errorProveedor = await validarProveedor(datos.id_proveedor);
+  if (errorProveedor) {
+    res.status(400).json({ error: errorProveedor });
+    return;
+  }
+
   // Si no se proporciona código, generamos uno único de 6 caracteres
   let codigo = datos.codigo;
   if (!codigo) {
@@ -146,7 +179,10 @@ materialesRouter.post("/", soloAdmin, async (req, res) => {
   const data = Object.fromEntries(
     Object.entries({ ...datos, codigo }).filter(([, v]) => v !== undefined),
   ) as any;
-  const material = await prisma.material.create({ data });
+  const material = await prisma.material.create({
+    data,
+    include: { proveedor: { select: proveedorSelect } },
+  });
   res.status(201).json({ material });
 });
 
@@ -156,6 +192,7 @@ materialesRouter.get("/:id", async (req, res) => {
 
   const material = await prisma.material.findUnique({
     where: { id_material: params.id },
+    include: { proveedor: { select: proveedorSelect } },
   });
 
   if (!material) {
@@ -182,6 +219,15 @@ materialesRouter.patch("/:id", soloAdmin, async (req, res) => {
     return;
   }
 
+  const errorProveedor = await validarProveedor(
+    datos.id_proveedor,
+    existente.id_proveedor,
+  );
+  if (errorProveedor) {
+    res.status(400).json({ error: errorProveedor });
+    return;
+  }
+
   if (datos.codigo) {
     const repetido = await prisma.material.findUnique({
       where: { codigo: datos.codigo },
@@ -198,6 +244,7 @@ materialesRouter.patch("/:id", soloAdmin, async (req, res) => {
   const material = await prisma.material.update({
     where: { id_material: params.id },
     data,
+    include: { proveedor: { select: proveedorSelect } },
   });
   res.json({ material });
 });

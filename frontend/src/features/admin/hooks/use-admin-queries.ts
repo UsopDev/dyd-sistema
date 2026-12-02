@@ -13,6 +13,7 @@ import {
   materialesApi,
   ordenesApi,
   preventivosApi,
+  proveedoresApi,
   solicitudesApi,
   usoApi,
   usuariosApi,
@@ -35,6 +36,7 @@ import type {
   OrdenMaterialPayload,
   OrdenPayload,
   PreventivoPayload,
+  ProveedorPayload,
   RegistrarUsoPayload,
   SolicitudPayload,
 } from "@/types/admin";
@@ -97,6 +99,12 @@ export const adminKeys = {
     movimientos: (id: string, pagina: number) =>
       ["admin", "materiales", "movimientos", id, pagina] as const,
     opciones: ["admin", "materiales", "opciones"] as const,
+  },
+  proveedores: {
+    lista: (filtros: FiltrosAdmin) =>
+      ["admin", "proveedores", "lista", filtros] as const,
+    detalle: (id: string) => ["admin", "proveedores", "detalle", id] as const,
+    opciones: ["admin", "proveedores", "opciones"] as const,
   },
   preventivos: {
     lista: (filtros: FiltrosAdmin) =>
@@ -551,6 +559,57 @@ export function useRegistrarMovimiento() {
       id: string;
       payload: MovimientoPayload;
     }) => materialesApi.registrarMovimiento(id, payload),
+    onSuccess: () => invalidarAdmin(queryClient),
+  });
+}
+
+// ==================== PROVEEDORES ====================
+
+export function useProveedores(filtros: FiltrosAdmin) {
+  return useQuery({
+    queryKey: adminKeys.proveedores.lista(filtros),
+    queryFn: () => proveedoresApi.listar(filtros),
+    placeholderData: keepPreviousData,
+  });
+}
+
+export function useProveedorDetalle(id: string | null) {
+  return useQuery({
+    queryKey: adminKeys.proveedores.detalle(id ?? ""),
+    queryFn: () => proveedoresApi.obtener(id!),
+    enabled: Boolean(id),
+  });
+}
+
+export function useProveedoresOpciones() {
+  return useQuery({
+    queryKey: adminKeys.proveedores.opciones,
+    queryFn: () => proveedoresApi.listar({ activo: "true", limite: 100 }),
+    select: (respuesta) => respuesta.proveedores,
+    staleTime: 30_000,
+  });
+}
+
+export function useCrearProveedor() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (payload: ProveedorPayload) => proveedoresApi.crear(payload),
+    onSuccess: () => invalidarAdmin(queryClient),
+  });
+}
+
+export function useActualizarProveedor() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string;
+      payload: Partial<ProveedorPayload>;
+    }) => proveedoresApi.actualizar(id, payload),
     onSuccess: () => invalidarAdmin(queryClient),
   });
 }

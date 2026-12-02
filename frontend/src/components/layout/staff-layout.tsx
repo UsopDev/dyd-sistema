@@ -9,6 +9,7 @@ import {
   Package,
   Receipt,
   Stethoscope,
+  Truck,
   Users,
   Wrench,
 } from "lucide-react";
@@ -25,6 +26,7 @@ const navAdmin: NavItem[] = [
   { label: "Clientes", to: "/admin/clientes", icon: Building2 },
   { label: "Máquinas", to: "/admin/maquinas", icon: Factory },
   { label: "Materiales", to: "/admin/materiales", icon: Package },
+  { label: "Proveedores", to: "/admin/proveedores", icon: Truck },
   { label: "Preventivos", to: "/admin/preventivos", icon: CalendarClock },
   { label: "Usuarios", to: "/admin/usuarios", icon: Users },
   { label: "Reportes", to: "/admin/reportes", icon: BarChart3 },

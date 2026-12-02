@@ -38,13 +38,15 @@ const COLORES = {
   dangerSoft: "#fef2f2",
   success: "#16a34a",
   successSoft: "#f0fdf4",
+  shadowGlass: "0 8px 30px rgba(15, 23, 42, 0.06)",
 };
 
-const ENT_AMP = `&`;
-const ENT_LT = `<`;
-const ENT_GT = `>`;
-const ENT_QUOTE = `"`;
-const ENT_APOS = `'`;
+// Escape de HTML con escapes Unicode: no dependen de entidades HTML.
+const ENT_AMP = `\u0026`;
+const ENT_LT = `\u003c`;
+const ENT_GT = `\u003e`;
+const ENT_QUOTE = `\u0022`;
+const ENT_APOS = `\u0027`;
 
 function escapeHtml(str: string): string {
   return str
@@ -59,17 +61,12 @@ function buildHtml(datos: DatosCorreoCliente): string {
   const destinatario = escapeHtml(datos.contacto?.trim() || datos.razon_social);
   const maquina = escapeHtml(datos.codigo ? `${datos.codigo} · ${datos.nombre}` : datos.nombre);
   const fecha = formatearFecha(datos.proximo_mant);
-  const razonSocial = escapeHtml(datos.razon_social);
   const descripcion = escapeHtml(datos.descripcion);
   const esVencido = datos.nivel === "VENCIDO";
 
   const accentColor = esVencido ? COLORES.danger : COLORES.brand;
   const accentSoft = esVencido ? COLORES.dangerSoft : COLORES.brandSoft;
   const accentLabel = esVencido ? "URGENTE" : "PRÓXIMO";
-
-  const estadoIcon = esVencido
-    ? `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORES.danger};margin-right:8px;"></span>`
-    : `<span style="display:inline-block;width:10px;height:10px;border-radius:50%;background:${COLORES.brand};margin-right:8px;"></span>`;
 
   const diasHtml = datos.dias_restantes !== null ? `
     <tr>
@@ -107,7 +104,7 @@ function buildHtml(datos: DatosCorreoCliente): string {
   <!-- Background gradients (simulated with wrapper) -->
   <div style="max-width:600px;margin:0 auto;">
     <!-- Card principal -->
-    <div style="background:${COLORES.cardBg};border-radius:16px;box-shadow:${COLORES.shadowGlass || '0 8px 30px rgba(15,23,42,0.06)'};border:1px solid ${COLORES.border};overflow:hidden;">
+    <div style="background:${COLORES.cardBg};border-radius:16px;box-shadow:${COLORES.shadowGlass};border:1px solid ${COLORES.border};overflow:hidden;">
       
       <!-- Header con acento de color -->
       <div style="background:${accentSoft};border-bottom:1px solid ${COLORES.border};padding:24px 32px;">

@@ -47,6 +47,28 @@ describe('Materiales - Validación Zod', () => {
       const resultado = crearMaterialSchema.safeParse(datos)
       expect(resultado.success).toBe(false)
     })
+
+    it('debe aceptar un proveedor opcional válido', () => {
+      const datos = {
+        nombre: 'Test',
+        unidad: 'u',
+        id_proveedor: '550e8400-e29b-41d4-a716-446655440000',
+      }
+      const resultado = crearMaterialSchema.safeParse(datos)
+      expect(resultado.success).toBe(true)
+    })
+
+    it('debe aceptar id_proveedor nulo', () => {
+      const datos = { nombre: 'Test', unidad: 'u', id_proveedor: null }
+      const resultado = crearMaterialSchema.safeParse(datos)
+      expect(resultado.success).toBe(true)
+    })
+
+    it('debe rechazar un id_proveedor que no sea UUID', () => {
+      const datos = { nombre: 'Test', unidad: 'u', id_proveedor: 'proveedor-1' }
+      const resultado = crearMaterialSchema.safeParse(datos)
+      expect(resultado.success).toBe(false)
+    })
   })
 
   describe('actualizarMaterialSchema', () => {

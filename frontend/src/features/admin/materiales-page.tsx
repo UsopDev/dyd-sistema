@@ -30,6 +30,7 @@ import {
   useMaterialDetalle,
   useMateriales,
   useMovimientosMaterial,
+  useProveedoresOpciones,
   useRegistrarMovimiento,
 } from "@/features/admin/hooks/use-admin-queries";
 import { useDebouncedValue } from "@/features/admin/hooks/use-debounced-value";
@@ -73,6 +74,7 @@ const materialSchema = z.object({
     .min(0, "No puede ser negativo")
     .max(99999999.99)
     .optional(),
+  id_proveedor: z.string().optional(),
   activo: z.boolean().optional(),
 });
 
@@ -83,6 +85,7 @@ const VACIOS: MaterialFormValues = {
   unidad: "unidad",
   stock_minimo: 0,
   precio_unitario: undefined,
+  id_proveedor: "",
   activo: true,
 };
 
@@ -124,8 +127,28 @@ function MaterialFormDialog({
 }) {
   const crear = useCrearMaterial();
   const actualizar = useActualizarMaterial();
+  const proveedores = useProveedoresOpciones();
   const { toast } = useToast();
   const editando = Boolean(material);
+
+  const opcionesProveedor = (proveedores.data ?? []).map((proveedor) => ({
+    value: proveedor.id_proveedor,
+    label: proveedor.razon_social,
+  }));
+
+  if (
+    material?.proveedor &&
+    !opcionesProveedor.some(
+      (opcion) => opcion.value === material?.proveedor?.id_proveedor,
+    )
+  ) {
+    opcionesProveedor.unshift({
+      value: material.proveedor.id_proveedor,
+      label: `${material.proveedor.razon_social}${
+        material.proveedor.activo ? "" : " (inactivo)"
+      }`,
+    });
+  }
 
   const {
     register,
@@ -151,6 +174,7 @@ function MaterialFormDialog({
               material.precio_unitario !== null
                 ? Number(material.precio_unitario)
                 : undefined,
+            id_proveedor: material.id_proveedor ?? "",
             activo: material.activo,
           }
         : VACIOS,
@@ -163,6 +187,7 @@ function MaterialFormDialog({
       unidad: values.unidad.trim(),
       stock_minimo: values.stock_minimo,
       precio_unitario: values.precio_unitario ?? null,
+      id_proveedor: textoONull(values.id_proveedor),
       ...(editando ? { codigo: textoONull(values.codigo), activo: values.activo } : {}),
     };
 
@@ -280,6 +305,23 @@ function MaterialFormDialog({
                   : Number(valor),
             })}
           />
+        </FormField>
+
+        <FormField
+          label="Proveedor"
+          htmlFor="id_proveedor"
+          error={errors.id_proveedor?.message}
+          hint="Opcional. Solo se listan proveedores activos."
+          className="sm:col-span-2"
+        >
+          <Select id="id_proveedor" {...register("id_proveedor")}>
+            <option value="">Sin proveedor</option>
+            {opcionesProveedor.map((opcion) => (
+              <option key={opcion.value} value={opcion.value}>
+                {opcion.label}
+              </option>
+            ))}
+          </Select>
         </FormField>
 
         {editando && (
@@ -469,6 +511,20 @@ export function MaterialesPage() {
           : "—",
     },
     {
+      key: "proveedor",
+      header: "Proveedor",
+      cell: (material) => (
+        <div className="min-w-[140px]">
+          <p className="text-slate-700">
+            {material.proveedor?.razon_social ?? "—"}
+          </p>
+          {material.proveedor && !material.proveedor.activo && (
+            <p className="text-xs text-amber-600">Inactivo</p>
+          )}
+        </div>
+      ),
+    },
+    {
       key: "estado",
       header: "Estado stock",
       cell: (material) => {
@@ -641,6 +697,13 @@ export function MaterialesPage() {
                 <DetailField label="Precio">
                   {detalle.data.precio_unitario !== null
                     ? formatSolesDecimal(detalle.data.precio_unitario)
+                    : "—"}
+                </DetailField>
+                <DetailField label="Proveedor">
+                  {detalle.data.proveedor
+                    ? `${detalle.data.proveedor.razon_social}${
+                        detalle.data.proveedor.activo ? "" : " (inactivo)"
+                      }`
                     : "—"}
                 </DetailField>
                 <DetailField label="Activo">

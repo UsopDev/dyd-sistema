@@ -8,6 +8,7 @@ export const crearMaterialSchema = z.object({
   unidad: z.string().trim().min(1).max(20),
   stock_minimo: z.number().min(0).max(MAXIMO).optional(),
   precio_unitario: z.number().min(0).max(MAXIMO).nullable().optional(),
+  id_proveedor: z.uuid().nullable().optional(),
 })
 
 export const actualizarMaterialSchema = crearMaterialSchema

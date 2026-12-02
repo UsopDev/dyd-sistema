@@ -24,6 +24,7 @@ import type {
   ListaMovimientos,
   ListaOrdenes,
   ListaPreventivos,
+  ListaProveedores,
   ListaRegistrosUso,
   ListaSolicitudes,
   ListaUsuarios,
@@ -41,6 +42,8 @@ import type {
   OrdenTrabajo,
   Preventivo,
   PreventivoPayload,
+  Proveedor,
+  ProveedorPayload,
   RegistroUso,
   RegistrarUsoPayload,
   ReporteExportable,
@@ -524,6 +527,23 @@ export const materialesApi = {
       `/materiales/${id}/movimientos`,
       payload,
     ),
+};
+
+// ==================== PROVEEDORES ====================
+
+export const proveedoresApi = {
+  listar: (filtros?: FiltrosAdmin) =>
+    get<ListaProveedores>("/proveedores", filtros),
+
+  obtener: async (id: string) =>
+    (await get<{ proveedor: Proveedor }>(`/proveedores/${id}`)).proveedor,
+
+  crear: async (payload: ProveedorPayload) =>
+    (await post<{ proveedor: Proveedor }>("/proveedores", payload)).proveedor,
+
+  actualizar: async (id: string, payload: Partial<ProveedorPayload>) =>
+    (await patch<{ proveedor: Proveedor }>(`/proveedores/${id}`, payload))
+      .proveedor,
 };
 
 // ==================== PREVENTIVOS ====================

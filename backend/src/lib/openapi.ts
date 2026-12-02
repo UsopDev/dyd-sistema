@@ -35,6 +35,20 @@ const baseSchemas: Record<string, OpenAPIV3.SchemaObject> = {
       creado_en: { type: "string", format: "date-time" },
     },
   },
+  Proveedor: {
+    type: "object",
+    properties: {
+      id_proveedor: { type: "string", format: "uuid" },
+      razon_social: { type: "string" },
+      ruc: { type: "string", nullable: true },
+      contacto: { type: "string", nullable: true },
+      telefono: { type: "string", nullable: true },
+      email: { type: "string", format: "email", nullable: true },
+      direccion: { type: "string", nullable: true },
+      activo: { type: "boolean" },
+      creado_en: { type: "string", format: "date-time" },
+    },
+  },
   Maquina: {
     type: "object",
     properties: {
@@ -62,6 +76,7 @@ const baseSchemas: Record<string, OpenAPIV3.SchemaObject> = {
       stock_actual: { type: "number" },
       stock_minimo: { type: "number" },
       precio_unitario: { type: "number", nullable: true },
+      id_proveedor: { type: "string", format: "uuid", nullable: true },
       activo: { type: "boolean" },
       creado_en: { type: "string", format: "date-time" },
     },
@@ -224,6 +239,7 @@ export const openApiSpec: OpenAPIV3.Document = {
     { name: "Clientes", description: "Gestión de clientes" },
     { name: "Maquinas", description: "Gestión de máquinas" },
     { name: "Materiales", description: "Gestión de materiales e inventario" },
+    { name: "Proveedores", description: "Gestión de proveedores de materiales" },
     { name: "Solicitudes", description: "Solicitudes de servicio" },
     { name: "Diagnosticos", description: "Diagnósticos técnicos" },
     { name: "Cotizaciones", description: "Cotizaciones de servicios/materiales" },
@@ -262,6 +278,14 @@ export const openApiSpec: OpenAPIV3.Document = {
     "/api/maquinas/{id}": {
       get: { tags: ["Maquinas"], summary: "Obtener máquina por ID", responses: { "200": { description: "Máquina" }, "401": commonResponses.Unauthorized, "404": commonResponses.NotFound } },
       patch: { tags: ["Maquinas"], summary: "Actualizar máquina (ADMIN)", responses: { "200": { description: "Máquina actualizada" }, "400": commonResponses.BadRequest, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden, "404": commonResponses.NotFound, "409": commonResponses.Conflict } },
+    },
+    "/api/proveedores": {
+      get: { tags: ["Proveedores"], summary: "Listar proveedores", responses: { "200": { description: "Lista paginada" }, "401": commonResponses.Unauthorized } },
+      post: { tags: ["Proveedores"], summary: "Crear proveedor (ADMIN)", responses: { "201": { description: "Proveedor creado" }, "400": commonResponses.BadRequest, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden, "409": commonResponses.Conflict } },
+    },
+    "/api/proveedores/{id}": {
+      get: { tags: ["Proveedores"], summary: "Obtener proveedor por ID", responses: { "200": { description: "Proveedor con materiales" }, "401": commonResponses.Unauthorized, "404": commonResponses.NotFound } },
+      patch: { tags: ["Proveedores"], summary: "Actualizar proveedor (ADMIN)", responses: { "200": { description: "Proveedor actualizado" }, "400": commonResponses.BadRequest, "401": commonResponses.Unauthorized, "403": commonResponses.Forbidden, "404": commonResponses.NotFound, "409": commonResponses.Conflict } },
     },
     "/api/materiales": {
       get: { tags: ["Materiales"], summary: "Listar materiales", responses: { "200": { description: "Lista paginada" }, "401": commonResponses.Unauthorized } },
